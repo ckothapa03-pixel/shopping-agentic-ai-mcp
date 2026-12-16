@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,7 +9,10 @@ from unittest.mock import AsyncMock, patch
 from google.genai.errors import ClientError
 from app.db.products import count_products, find_products, get_catalog_facets
 import app.db.database as database
-from app.shopping.authentication import REGISTRATION_UNAVAILABLE_MESSAGE
+from app.shopping.authentication import (
+    authenticate_account,
+    register_account,
+)
 from streamlit.testing.v1 import AppTest
 from tests.database_fixture import create_shopwise_databases
 
@@ -43,9 +47,6 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
         self.addCleanup(account_path.stop)
         self.test_accounts = {}
 
-        def register_account(email, password, full_name):
-            raise ValueError(REGISTRATION_UNAVAILABLE_MESSAGE)
-
         def authenticate_account(email, password):
             account = self.test_accounts.get(email.strip().lower())
             if account is None or account[0] != password:
@@ -57,7 +58,6 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
             }
 
         self.auth_patches = [
-            patch("app.ui.auth.register_account", side_effect=register_account),
             patch("app.ui.auth.authenticate_account", side_effect=authenticate_account),
             patch("app.ui.account_pages.get_account_profile", return_value=None),
         ]
@@ -209,42 +209,40 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
         )
         self.assertIn("Sign In", [button.label for button in self.app.form_submit_button])
 
-    def test_registration_explains_email_verification_is_unavailable(self) -> None:
+    def test_registration_creates_account_and_allows_sign_in(self) -> None:
         self._button("Create an Account").click().run()
         self.assertIn(
             "Create your account",
             [header.value for header in self.app.subheader],
         )
+        self.assertEqual(
+            self._text_input("register-password").label,
+            "Password (at least 6 characters)",
+        )
         self._assert_no_shop()
 
         self._text_input("register-name").set_value("Demo Shopper")
-        self._text_input("register-email").set_value("demo@example.com")
+        self._text_input("register-email").set_value("new-shopper@example.com")
         self._text_input("register-password").set_value("demo-password")
         self._text_input("register-confirm-password").set_value("demo-password")
         self._submit("Create account").click().run()
-        self.assertIn(
-            REGISTRATION_UNAVAILABLE_MESSAGE,
-            [error.value for error in self.app.error],
-        )
-        self.assertFalse(self.app.success)
-        self._assert_no_shop()
-        self._button("Back to login").click().run()
+        self.assertEqual(self.app.session_state["auth_view"], "login")
+        self.assertNotIn("registration_recovery_code", self.app.session_state)
+        self.assertEqual(len(self.app.code), 0)
         self.assertTrue(
-            any(button.label == "Create an Account" for button in self.app.button)
-        )
-        self.test_accounts["demo@example.com"] = ("demo-password", "Demo Shopper")
-        self._text_input("login-email").set_value("demo@example.com")
-        self._text_input("login-password").set_value("wrong-password")
-        self._submit("Sign In").click().run()
-        self.assertIn(
-            "Invalid email or password.",
-            [error.value for error in self.app.error],
+            any("Account created. You can now sign in." in item.value for item in self.app.success)
         )
         self._assert_no_shop()
-
-        self._text_input("login-email").set_value("demo@example.com")
+        self._text_input("login-email").set_value("new-shopper@example.com")
         self._text_input("login-password").set_value("demo-password")
-        self._submit("Sign In").click().run()
+        with (
+            patch(
+                "app.ui.auth.authenticate_account",
+                wraps=authenticate_account,
+            ),
+            patch("app.db.identity.DB_PATH", self.shopping_db),
+        ):
+            self._submit("Sign In").click().run()
         self.assertTrue(
             any(item.value == "Shop by Category" for item in self.app.subheader)
         )
@@ -258,7 +256,7 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
         self.app.menu_button(key="account-menu").click("Profile").run()
         self.assertIn("Your profile", [header.value for header in self.app.header])
         self.assertTrue(
-            any("demo@example.com" in element.value for element in self.app.markdown)
+            any("new-shopper@example.com" in element.value for element in self.app.markdown)
         )
         self.app.menu_button(key="account-menu").click("Settings").run()
         self.assertIn("Settings", [header.value for header in self.app.header])
@@ -705,7 +703,14 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
         self.assertEqual(len(self.app.session_state["chat_messages"]), 2)
         gemini_client.assert_called_once()
 
-    def test_forgot_password_option_explains_recovery_is_not_configured(self) -> None:
+    def test_forgot_password_sends_otp_and_resets_password(self) -> None:
+        register_account(
+            "recover@example.com",
+            "old-password",
+            "Recovery Shopper",
+            db_path=self.account_db,
+            shopping_db_path=self.shopping_db,
+        )
         self.assertTrue(
             any(
                 button.label == "Forgot Password?"
@@ -713,13 +718,64 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
             )
         )
 
-        self._submit("Forgot Password?").click().run()
-
-        self.assertTrue(
-            any(
-                "verified identity-recovery method" in message.value
-                for message in self.app.info
+        with (
+            patch(
+                "app.shopping.email_delivery._smtp_settings",
+                return_value=(
+                    "smtp.example.com",
+                    587,
+                    "shopwise",
+                    "test-password",
+                    "no-reply@example.com",
+                    True,
+                ),
+            ),
+            patch("app.shopping.email_delivery.smtplib.SMTP") as smtp_factory,
+            patch("app.db.identity.DB_PATH", self.shopping_db),
+            patch(
+                "app.ui.auth.authenticate_account",
+                wraps=authenticate_account,
+            ),
+        ):
+            self._submit("Forgot Password?").click().run()
+            self.assertEqual(
+                self.app.session_state["auth_view"],
+                "recovery_request",
             )
+            self._text_input("recovery-email").set_value("recover@example.com")
+            self._submit("Send Verification Code").click().run()
+            self.assertEqual(
+                self.app.session_state["auth_view"],
+                "recovery_verify",
+            )
+            sent_message = (
+                smtp_factory.return_value.__enter__.return_value
+                .send_message.call_args.args[0]
+            )
+            otp = re.search(
+                r"(?m)^(\d{6})$",
+                sent_message.get_content(),
+            ).group(1)
+            self.assertIn("recover@example.com", sent_message["To"])
+
+            self._text_input("password-reset-otp").set_value(otp)
+            self._text_input("password-reset-new-password").set_value("new-password")
+            self._text_input("password-reset-confirm-password").set_value("new-password")
+            self._submit("Reset Password").click().run()
+            self.assertEqual(self.app.session_state["auth_view"], "login")
+            self.assertTrue(
+                any(
+                    "Password reset successfully" in message.value
+                    for message in self.app.success
+                )
+            )
+
+            self._text_input("login-email").set_value("recover@example.com")
+            self._text_input("login-password").set_value("new-password")
+            self._submit("Sign In").click().run()
+        self.assertEqual(
+            self.app.session_state["authenticated_email"],
+            "recover@example.com",
         )
         self._assert_no_shop()
 

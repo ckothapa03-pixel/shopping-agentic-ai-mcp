@@ -86,6 +86,60 @@ class DatabaseConnectionTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.shopping_db.read_bytes()).hexdigest(), shopping_hash)
         self.assertEqual(hashlib.sha256(self.account_db.read_bytes()).hexdigest(), account_hash)
 
+    def test_account_schema_validation_migrates_existing_accounts_table(self) -> None:
+        path = isolated_database_path(self)
+        with closing(sqlite3.connect(path)) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE accounts (
+                    email TEXT PRIMARY KEY,
+                    full_name TEXT NOT NULL,
+                    password_salt BLOB NOT NULL,
+                    password_hash BLOB NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE identity_mappings (
+                    account_email TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                INSERT INTO accounts (email, full_name, password_salt, password_hash)
+                VALUES ('existing@example.com', 'Existing User', X'01', X'02');
+                """
+            )
+            connection.commit()
+
+        with patch("app.db.schema._account_database_path", return_value=path):
+            validate_account_schema()
+            validate_account_schema()
+
+        with closing(sqlite3.connect(path)) as connection:
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(accounts)")
+            }
+            otp_columns = {
+                row[1]
+                for row in connection.execute(
+                    "PRAGMA table_info(password_reset_otps)"
+                )
+            }
+            account = connection.execute(
+                "SELECT email, full_name, recovery_code_hash FROM accounts"
+            ).fetchone()
+            otp_index = connection.execute(
+                """
+                SELECT 1 FROM sqlite_master
+                WHERE type = 'index' AND name = 'idx_password_reset_otps_email'
+                """
+            ).fetchone()
+        self.assertIn("recovery_code_hash", columns)
+        self.assertEqual(
+            otp_columns,
+            {"id", "email", "otp_hash", "expires_at", "attempts", "used"},
+        )
+        self.assertIsNotNone(otp_index)
+        self.assertEqual(account, ("existing@example.com", "Existing User", None))
+
     def test_schema_validation_reports_missing_columns_without_writing(self) -> None:
         path = isolated_database_path(self)
         with closing(sqlite3.connect(path)) as connection:

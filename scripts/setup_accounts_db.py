@@ -11,6 +11,7 @@ EXPECTED_COLUMNS = {
     "full_name",
     "password_salt",
     "password_hash",
+    "recovery_code_hash",
     "created_at",
 }
 

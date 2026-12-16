@@ -2,7 +2,7 @@ import os
 from contextlib import closing
 from pathlib import Path
 
-from app.db.database import DB_PATH, connect_readonly
+from app.db.database import DB_PATH, connect_readonly, connect_writable
 
 REQUIRED_SHOPPING_TABLES = {
     "addresses",
@@ -20,7 +20,11 @@ REQUIRED_SHOPPING_TABLES = {
     "wishlists",
 }
 
-REQUIRED_ACCOUNT_TABLES = {"accounts", "identity_mappings"}
+REQUIRED_ACCOUNT_TABLES = {
+    "accounts",
+    "identity_mappings",
+    "password_reset_otps",
+}
 REQUIRED_SHOPPING_COLUMNS = {
     "addresses": {"id", "user_id", "label", "line1", "city", "state", "pincode", "is_default"},
     "brands": {"id", "name"},
@@ -37,8 +41,23 @@ REQUIRED_SHOPPING_COLUMNS = {
     "wishlists": {"user_id", "product_id", "added_at"},
 }
 REQUIRED_ACCOUNT_COLUMNS = {
-    "accounts": {"email", "full_name", "password_salt", "password_hash", "created_at"},
+    "accounts": {
+        "email",
+        "full_name",
+        "password_salt",
+        "password_hash",
+        "recovery_code_hash",
+        "created_at",
+    },
     "identity_mappings": {"account_email", "user_id", "created_at"},
+    "password_reset_otps": {
+        "id",
+        "email",
+        "otp_hash",
+        "expires_at",
+        "attempts",
+        "used",
+    },
 }
 
 
@@ -75,6 +94,41 @@ def _validate_database(path: Path, required_columns: dict[str, set[str]]) -> Non
             )
 
 
+def _migrate_account_database(path: Path) -> None:
+    with closing(connect_writable(path)) as connection:
+        accounts_table = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounts'"
+        ).fetchone()
+        if accounts_table is not None:
+            columns = {
+                row[1] for row in connection.execute('PRAGMA table_info("accounts")')
+            }
+            if "recovery_code_hash" not in columns:
+                connection.execute(
+                    "ALTER TABLE accounts ADD COLUMN recovery_code_hash TEXT"
+                )
+
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS password_reset_otps (
+                id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL,
+                otp_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                used INTEGER NOT NULL DEFAULT 0 CHECK (used IN (0, 1))
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_password_reset_otps_email
+            ON password_reset_otps (email, used, expires_at)
+            """
+        )
+        connection.commit()
+
+
 def validate_shopping_schema() -> None:
     """Verify existing shopping tables and columns without modifying the file."""
     if REQUIRED_SHOPPING_TABLES != REQUIRED_SHOPPING_COLUMNS.keys():
@@ -83,8 +137,9 @@ def validate_shopping_schema() -> None:
 
 
 def validate_account_schema() -> None:
-    """Verify required existing account tables without creating anything."""
+    """Migrate and verify the existing account database schema."""
     account_db = _account_database_path()
     if REQUIRED_ACCOUNT_TABLES != REQUIRED_ACCOUNT_COLUMNS.keys():
         raise RuntimeError("Account schema validation policy is incomplete.")
+    _migrate_account_database(account_db)
     _validate_database(account_db, REQUIRED_ACCOUNT_COLUMNS)

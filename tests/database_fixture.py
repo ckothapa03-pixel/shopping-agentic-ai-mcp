@@ -1,11 +1,17 @@
 """Create disposable SQLite files without touching project data stores."""
 
+import gc
 from pathlib import Path
 import tempfile
 import unittest
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _remove_isolated_database(path: Path) -> None:
+    gc.collect()
+    path.unlink(missing_ok=True)
 
 
 def isolated_database_path(test_case: unittest.TestCase, suffix: str = ".sqlite3") -> Path:
@@ -17,7 +23,7 @@ def isolated_database_path(test_case: unittest.TestCase, suffix: str = ".sqlite3
     )
     path = Path(handle.name)
     handle.close()
-    test_case.addCleanup(path.unlink, missing_ok=True)
+    test_case.addCleanup(_remove_isolated_database, path)
     return path
 
 
@@ -31,6 +37,7 @@ def create_shopwise_databases(
     shopping_path = isolated_database_path(test_case, suffix="-shopping.db")
     account_path = isolated_database_path(test_case, suffix="-accounts.sqlite3")
     connection = sqlite3.connect(shopping_path)
+    test_case.addCleanup(connection.close)
     connection.executescript(
         """
         CREATE TABLE users (
@@ -148,17 +155,25 @@ def create_shopwise_databases(
     connection.close()
 
     account_connection = sqlite3.connect(account_path)
+    test_case.addCleanup(account_connection.close)
     account_connection.executescript(
         """
         CREATE TABLE accounts (
             email TEXT PRIMARY KEY, full_name TEXT NOT NULL, password_salt BLOB NOT NULL,
-            password_hash BLOB NOT NULL,
+            password_hash BLOB NOT NULL, recovery_code_hash TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE identity_mappings (
             account_email TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE password_reset_otps (
+            id INTEGER PRIMARY KEY, email TEXT NOT NULL, otp_hash TEXT NOT NULL,
+            expires_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+            used INTEGER NOT NULL DEFAULT 0 CHECK (used IN (0, 1))
+        );
+        CREATE INDEX idx_password_reset_otps_email
+        ON password_reset_otps (email, used, expires_at);
         """
     )
     account_connection.commit()

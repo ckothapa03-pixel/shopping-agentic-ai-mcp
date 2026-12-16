@@ -86,6 +86,7 @@ class IdentityFoundationTests(unittest.TestCase):
                     full_name TEXT NOT NULL,
                     password_salt BLOB NOT NULL,
                     password_hash BLOB NOT NULL,
+                    recovery_code_hash TEXT,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
                 """
@@ -201,10 +202,19 @@ class IdentityFoundationTests(unittest.TestCase):
         )
         self.assertEqual(updated["full_name"], "Updated Shopper")
 
+        with self.assertRaisesRegex(
+            ValueError, "New password must be between 6 and 1024 characters."
+        ):
+            change_account_password(
+                "shopper@example.com",
+                "correct-horse",
+                "short",
+                db_path=self.account_db,
+            )
         change_account_password(
             "shopper@example.com",
             "correct-horse",
-            "new-correct-horse",
+            "six123",
             db_path=self.account_db,
         )
         self.assertIsNone(
@@ -217,13 +227,13 @@ class IdentityFoundationTests(unittest.TestCase):
         )
         authenticated = authenticate_account(
             "shopper@example.com",
-            "new-correct-horse",
+            "six123",
             db_path=self.account_db,
             shopping_db_path=self.shopping_db,
         )
         self.assertEqual(authenticated["user_id"], "USR-100")
 
-    def test_registration_rejects_unlinked_and_inactive_profiles(self) -> None:
+    def test_registration_rejects_existing_profiles_but_creates_new_identity(self) -> None:
         connection = sqlite3.connect(self.account_db)
         try:
             connection.execute(
@@ -237,12 +247,7 @@ class IdentityFoundationTests(unittest.TestCase):
         finally:
             connection.close()
 
-        messages = []
-        for email in (
-            "shopper@example.com",
-            "unknown@example.com",
-            "inactive@example.com",
-        ):
+        for email in ("shopper@example.com", "inactive@example.com"):
             with self.assertRaises(ValueError) as error:
                 register_account(
                     email,
@@ -251,8 +256,24 @@ class IdentityFoundationTests(unittest.TestCase):
                     db_path=self.account_db,
                     shopping_db_path=self.shopping_db,
                 )
-            messages.append(str(error.exception))
-        self.assertEqual(len(set(messages)), 1)
+            self.assertIn("already in use", str(error.exception))
+
+        registered = register_account(
+            "new-shopper@example.com",
+            "correct-horse",
+            "New Shopper",
+            db_path=self.account_db,
+            shopping_db_path=self.shopping_db,
+        )
+        self.assertNotIn(registered["user_id"], {"USR-100", "USR-INACTIVE"})
+        self.assertEqual(
+            resolve_shopping_user(
+                "new-shopper@example.com",
+                db_path=self.shopping_db,
+                account_db_path=self.account_db,
+            )["user_id"],
+            registered["user_id"],
+        )
 
     def test_authorization_helpers_require_canonical_ownership(self) -> None:
         guest = {"access_mode": "guest"}

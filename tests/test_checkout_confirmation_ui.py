@@ -29,6 +29,51 @@ class CheckoutConfirmationUiTests(unittest.TestCase):
         auth_path.start()
         self.addCleanup(auth_path.stop)
 
+    def test_guest_can_sign_in_from_checkout_and_return_to_checkout(self) -> None:
+        app = AppTest.from_file(str(APP_PATH), default_timeout=30)
+        with (
+            patch(
+                "app.ui.auth.authenticate_account",
+                return_value={
+                    "email": "shopper@example.com",
+                    "full_name": "Test Shopper",
+                    "user_id": "USR-TEST",
+                },
+            ),
+            patch("app.ui.web_app.get_cart", return_value=[]),
+            patch("app.ui.web_app.set_cart_quantity"),
+        ):
+            app.run()
+            next(button for button in app.button if button.label == "Continue as Guest").click().run()
+            app.session_state["store_page"] = "checkout"
+            app.session_state["cart"] = {1: 1}
+            app.run()
+
+            self.assertIn(
+                "Sign in to place an order.",
+                [error.value for error in app.error],
+            )
+            next(button for button in app.button if button.label == "Sign in").click().run()
+            self.assertEqual(app.session_state["store_page"], "checkout")
+            self.assertEqual(app.session_state["cart"], {1: 1})
+            self.assertEqual(
+                [widget.key for widget in app.text_input],
+                ["login-email", "login-password"],
+            )
+
+            app.text_input(key="login-email").set_value("shopper@example.com")
+            app.text_input(key="login-password").set_value("test-password")
+            app.form_submit_button(key="login-submit").click().run()
+
+        self.assertEqual(app.session_state["access_mode"], "authenticated")
+        self.assertEqual(app.session_state["store_page"], "checkout")
+        self.assertEqual(app.session_state["cart"], {1: 1})
+        self.assertIn("Checkout", [header.value for header in app.header])
+        self.assertIn(
+            "Add a delivery address before checkout.",
+            [warning.value for warning in app.warning],
+        )
+
     def test_changed_checkout_parameters_invalidate_review_before_confirmation(self) -> None:
         product = get_products_by_ids([find_products(limit=1)[0]["id"]])[0]
         user_id = "USR-CONFIRMATION-TEST"

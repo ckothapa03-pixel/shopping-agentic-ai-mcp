@@ -2,7 +2,13 @@ import sqlite3
 
 import streamlit as st
 
-from app.shopping.authentication import authenticate_account, register_account
+from app.shopping.authentication import (
+    authenticate_account,
+    register_account,
+    request_password_reset_otp,
+    verify_otp_and_reset_password,
+)
+from app.shopping.email_delivery import EmailDeliveryError
 from app.shopping.identity import clear_chat_session, enter_guest_session
 from app.ui.styles import render_login_styles
 from app.ui.error_messages import safe_error_message
@@ -31,13 +37,20 @@ def render_login_screen() -> None:
         if notice:
             st.success(notice)
 
-        if st.session_state.get("auth_view", "login") == "register":
+        st.session_state.pop("registration_recovery_code", None)
+        st.session_state.pop("reset_recovery_code", None)
+        auth_view = st.session_state.get("auth_view", "login")
+        if auth_view in {"registration_complete", "recovery_complete"}:
+            st.session_state.auth_view = "login"
+            auth_view = "login"
+
+        if auth_view == "register":
             st.subheader("Create your account")
             with st.form("registration-form", clear_on_submit=True):
                 full_name = st.text_input("Full name", key="register-name")
                 email = st.text_input("Email", key="register-email")
                 password = st.text_input(
-                    "Password (at least 12 characters)",
+                    "Password (at least 6 characters)",
                     type="password",
                     key="register-password",
                 )
@@ -56,7 +69,7 @@ def render_login_screen() -> None:
                     st.error("Passwords do not match.")
                 else:
                     try:
-                        register_account(email, password, full_name)
+                        registration = register_account(email, password, full_name)
                     except ValueError as error:
                         st.error(str(error))
                     except (OSError, sqlite3.Error) as error:
@@ -64,12 +77,108 @@ def render_login_screen() -> None:
                     else:
                         st.session_state.auth_view = "login"
                         st.session_state.auth_notice = (
-                            "Account created. Sign in with your new credentials."
+                            "Account created. You can now sign in."
                         )
                         st.rerun()
             if st.button("Back to login", width="stretch"):
                 st.session_state.auth_view = "login"
                 st.rerun()
+            return
+
+        if auth_view == "recovery_request":
+            st.subheader("Forgot your password?")
+            with st.form("password-reset-request-form", clear_on_submit=True):
+                email = st.text_input("Email", key="recovery-email")
+                request_code = st.form_submit_button(
+                    "Send Verification Code",
+                    type="primary",
+                    width="stretch",
+                )
+            if request_code:
+                try:
+                    confirmation = request_password_reset_otp(email)
+                except EmailDeliveryError as error:
+                    st.error(str(error))
+                except ValueError as error:
+                    st.error(str(error))
+                except (OSError, sqlite3.Error) as error:
+                    st.error(safe_error_message(error, "The verification code could not be requested. Try again.", event="password_reset_request_failed"))
+                else:
+                    st.session_state.password_reset_email = email.strip().lower()
+                    st.session_state.password_reset_notice = confirmation
+                    st.session_state.auth_view = "recovery_verify"
+                    st.rerun()
+            if st.button("Back to login", key="recovery-request-back-to-login"):
+                st.session_state.auth_view = "login"
+                st.rerun()
+            return
+
+        if auth_view == "recovery_verify":
+            st.subheader("Verify your email")
+            email = st.session_state.get("password_reset_email", "")
+            st.caption(f"Enter the 6-digit code sent to {email}.")
+            request_notice = st.session_state.pop("password_reset_notice", None)
+            if request_notice:
+                st.info(request_notice)
+            with st.form("password-reset-verify-form", clear_on_submit=True):
+                otp_code = st.text_input(
+                    "6-digit verification code",
+                    max_chars=6,
+                    key="password-reset-otp",
+                )
+                new_password = st.text_input(
+                    "New password (at least 6 characters)",
+                    type="password",
+                    key="password-reset-new-password",
+                )
+                confirm_password = st.text_input(
+                    "Confirm new password",
+                    type="password",
+                    key="password-reset-confirm-password",
+                )
+                reset_password = st.form_submit_button(
+                    "Reset Password",
+                    type="primary",
+                    width="stretch",
+                )
+            if reset_password:
+                if new_password != confirm_password:
+                    st.error("Passwords do not match.")
+                else:
+                    try:
+                        verify_otp_and_reset_password(
+                            email,
+                            otp_code,
+                            new_password,
+                        )
+                    except ValueError as error:
+                        st.error(str(error))
+                    except (OSError, sqlite3.Error) as error:
+                        st.error(safe_error_message(error, "Password reset could not be completed. Try again.", event="password_reset_failed"))
+                    else:
+                        st.session_state.pop("password_reset_email", None)
+                        st.session_state.pop("password_reset_notice", None)
+                        st.session_state.auth_notice = (
+                            "Password reset successfully. You can now sign in with your new password."
+                        )
+                        st.session_state.auth_view = "login"
+                        st.rerun()
+            with st.container(horizontal=True):
+                if st.button("Resend code", key="password-reset-resend"):
+                    try:
+                        confirmation = request_password_reset_otp(email)
+                    except EmailDeliveryError as error:
+                        st.error(str(error))
+                    except ValueError as error:
+                        st.error(str(error))
+                    except (OSError, sqlite3.Error) as error:
+                        st.error(safe_error_message(error, "The verification code could not be resent. Try again.", event="password_reset_resend_failed"))
+                    else:
+                        st.session_state.password_reset_notice = confirmation
+                        st.rerun()
+                if st.button("Back", key="password-reset-back"):
+                    st.session_state.auth_view = "recovery_request"
+                    st.rerun()
             return
 
         st.markdown(
@@ -116,11 +225,8 @@ def render_login_screen() -> None:
                     key="forgot-password",
                 )
         if forgot_password:
-            st.info(
-                "Secure password recovery is not configured. This app has no "
-                "verified identity-recovery method, so your password cannot "
-                "be reset here."
-            )
+            st.session_state.auth_view = "recovery_request"
+            st.rerun()
         if login:
             try:
                 account = authenticate_account(email, password)

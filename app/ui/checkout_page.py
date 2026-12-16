@@ -17,11 +17,15 @@ from app.shopping.confirmation import (
     request_confirmation,
 )
 from app.ui.error_messages import safe_error_message
+from app.ui.store_navigation import _start_login
 
 def _render_demo_checkout() -> None:
     st.header("Checkout")
     if st.session_state.access_mode != "authenticated":
         st.error("Sign in to place an order.")
+        if st.button("Sign in", key="checkout-sign-in", type="primary"):
+            _start_login()
+            st.rerun()
         return
     try:
         user_id = require_authenticated_user(st.session_state)

@@ -16,6 +16,9 @@ __pycache__/
 # Local database containing shopping records
 shopping.db
 accounts.sqlite3
+*.sqlite3
+*.db
+.shopwise-test-*
 
 # Generated test output
 test-results.txt
