@@ -1,17 +1,24 @@
 """Best-effort login throttling for the single-process local Streamlit app."""
 
 import hashlib
+import hmac
+import secrets
 import threading
 import time
 
 MAX_FAILURES = 5
 WINDOW_SECONDS = 300
+_THROTTLE_SECRET = secrets.token_bytes(32)
 _attempts: dict[str, tuple[int, float, float]] = {}
 _lock = threading.Lock()
 
 
 def _key(identifier: str) -> str:
-    return hashlib.sha256(identifier.strip().lower().encode("utf-8")).hexdigest()
+    return hmac.new(
+        _THROTTLE_SECRET,
+        identifier.strip().lower().encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def login_allowed(identifier: str, now: float | None = None) -> bool:
