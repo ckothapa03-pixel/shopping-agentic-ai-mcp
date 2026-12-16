@@ -6,12 +6,21 @@ import time
 
 MAX_FAILURES = 5
 WINDOW_SECONDS = 300
+THROTTLE_KEY_ITERATIONS = 600_000
+THROTTLE_KEY_PEPPER = b"login-throttle-key-v1"
 _attempts: dict[str, tuple[int, float, float]] = {}
 _lock = threading.Lock()
 
 
 def _key(identifier: str) -> str:
-    return hashlib.sha256(identifier.strip().lower().encode("utf-8")).hexdigest()
+    normalized = identifier.strip().lower().encode("utf-8")
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        normalized,
+        THROTTLE_KEY_PEPPER,
+        THROTTLE_KEY_ITERATIONS,
+    )
+    return digest.hex()
 
 
 def login_allowed(identifier: str, now: float | None = None) -> bool:
