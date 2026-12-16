@@ -217,7 +217,7 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
         )
         self.assertEqual(
             self._text_input("register-password").label,
-            "Password (at least 6 characters)",
+            "Password (at least 8 characters)",
         )
         self._assert_no_shop()
 

@@ -40,7 +40,7 @@ EXPECTED_COLUMNS = {
 
 
 class AccountAuthenticationTests(unittest.TestCase):
-    def test_smtp_settings_override_environment_and_clean_values(self) -> None:
+    def test_smtp_settings_prioritize_environment_and_clean_values(self) -> None:
         env_values = {
             "SMTP_HOST": '  "smtp.example.com"  ',
             "SMTP_PORT": " '587' ",
@@ -49,26 +49,24 @@ class AccountAuthenticationTests(unittest.TestCase):
             "SMTP_FROM_EMAIL": " 'Shopwise <no-reply@example.com>' ",
             "SMTP_USE_TLS": " 'true' ",
         }
+        dotenv_values = {
+            "SMTP_HOST": "dotenv.example.com",
+            "SMTP_PORT": "465",
+            "SMTP_USERNAME": "dotenv-user",
+            "SMTP_PASSWORD": "dotenv-password",
+            "SMTP_FROM_EMAIL": "dotenv@example.com",
+            "SMTP_USE_TLS": "false",
+        }
         with (
-            patch.dict(
-                os.environ,
-                {
-                    "SMTP_HOST": "stale.example.com",
-                    "SMTP_PORT": "465",
-                    "SMTP_USERNAME": "stale-user",
-                    "SMTP_PASSWORD": "stale-password",
-                    "SMTP_FROM_EMAIL": "stale@example.com",
-                    "SMTP_USE_TLS": "false",
-                },
-            ),
+            patch.dict(os.environ, env_values),
             patch("app.shopping.email_delivery.load_dotenv") as load_dotenv,
         ):
             load_dotenv.side_effect = lambda _path, override=False: (
-                os.environ.update(env_values) if override else None
+                os.environ.update(dotenv_values) if override else None
             )
             settings = _smtp_settings()
 
-        load_dotenv.assert_called_once_with(PROJECT_ROOT / ".env", override=True)
+        load_dotenv.assert_called_once_with(PROJECT_ROOT / ".env", override=False)
         self.assertEqual(
             settings,
             (
@@ -80,6 +78,45 @@ class AccountAuthenticationTests(unittest.TestCase):
                 True,
             ),
         )
+
+    def test_registration_and_otp_reset_enforce_eight_character_minimum(self) -> None:
+        shopping_db, account_db = create_shopwise_databases(self)
+        with self.assertRaisesRegex(
+            ValueError, "Password must be between 8 and 1024 characters."
+        ):
+            register_account(
+                "short-password@example.com",
+                "1234567",
+                "Short Password",
+                db_path=account_db,
+                shopping_db_path=shopping_db,
+            )
+
+        email = "reset-length@example.com"
+        register_account(
+            email,
+            "old-password",
+            "Reset Length",
+            db_path=account_db,
+            shopping_db_path=shopping_db,
+        )
+        with self._smtp_patches() as patches:
+            smtp = patches[1].return_value.__enter__.return_value
+            request_password_reset_otp(email, db_path=account_db)
+            otp = re.search(
+                r"(?m)^(\d{6})$",
+                smtp.send_message.call_args.args[0].get_content(),
+            ).group(1)
+
+        with self.assertRaisesRegex(
+            ValueError, "Password must be between 8 and 1024 characters."
+        ):
+            verify_otp_and_reset_password(
+                email,
+                otp,
+                "1234567",
+                db_path=account_db,
+            )
 
     @contextmanager
     def _smtp_patches(self):
@@ -494,7 +531,7 @@ class AccountAuthenticationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "valid email"):
             register_account("shopper name@example.com", "correct-horse", "Demo Shopper")
         with self.assertRaisesRegex(
-            ValueError, "Password must be between 6 and 1024 characters."
+            ValueError, "Password must be between 8 and 1024 characters."
         ):
             register_account("new@example.com", "short", "Demo Shopper")
         with self.assertRaisesRegex(ValueError, "Enter your name"):

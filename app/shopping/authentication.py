@@ -25,7 +25,7 @@ from app.shopping.email_delivery import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PASSWORD_ITERATIONS = 600_000
-MIN_PASSWORD_LENGTH = 6
+MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 1024
 _DUMMY_PASSWORD_SALT = b"shopwise-invalid-account-salt"
 _AUTH_LOG = logging.getLogger("app.authentication")

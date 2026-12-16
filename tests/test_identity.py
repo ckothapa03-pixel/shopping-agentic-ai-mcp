@@ -203,7 +203,7 @@ class IdentityFoundationTests(unittest.TestCase):
         self.assertEqual(updated["full_name"], "Updated Shopper")
 
         with self.assertRaisesRegex(
-            ValueError, "New password must be between 6 and 1024 characters."
+            ValueError, "New password must be between 8 and 1024 characters."
         ):
             change_account_password(
                 "shopper@example.com",
@@ -214,7 +214,7 @@ class IdentityFoundationTests(unittest.TestCase):
         change_account_password(
             "shopper@example.com",
             "correct-horse",
-            "six123",
+            "new-pass",
             db_path=self.account_db,
         )
         self.assertIsNone(
@@ -227,7 +227,7 @@ class IdentityFoundationTests(unittest.TestCase):
         )
         authenticated = authenticate_account(
             "shopper@example.com",
-            "six123",
+            "new-pass",
             db_path=self.account_db,
             shopping_db_path=self.shopping_db,
         )

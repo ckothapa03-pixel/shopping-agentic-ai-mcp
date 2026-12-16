@@ -50,7 +50,7 @@ def render_login_screen() -> None:
                 full_name = st.text_input("Full name", key="register-name")
                 email = st.text_input("Email", key="register-email")
                 password = st.text_input(
-                    "Password (at least 6 characters)",
+                    "Password (at least 8 characters)",
                     type="password",
                     key="register-password",
                 )
@@ -127,7 +127,7 @@ def render_login_screen() -> None:
                     key="password-reset-otp",
                 )
                 new_password = st.text_input(
-                    "New password (at least 6 characters)",
+                    "New password (at least 8 characters)",
                     type="password",
                     key="password-reset-new-password",
                 )

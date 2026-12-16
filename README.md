@@ -2,6 +2,34 @@
 
 Shopwise is a Streamlit shopping application backed by existing SQLite databases. Its optional Gemini shopping assistant uses a local FastMCP server for catalog tools.
 
+## What it does
+
+- Browse, search, and filter products from the SQLite catalog.
+- Ask the Gemini assistant questions answered from the database using read-only catalog tools through an MCP server.
+- Check out with cash on delivery; the cart, coupon, prices, and stock are revalidated before an order is created.
+
+Tech stack: Python, Streamlit, SQLite, `google-genai`, and FastMCP.
+
+## Quick start with demo data
+
+From the project root, create a virtual environment and install the requirements:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts\seed_demo_data.py
+python -m streamlit run app\ui\web_app.py
+```
+
+Demo login: `demo@example.com` / `demo-password-123`.
+
+The seeded `shopping.db` and `accounts.sqlite3` files are git-ignored. The seeder refuses to replace existing database files unless run with `--force`.
+
+## Screenshots
+
+Placeholder: add screenshots of the login page, catalog, and AI chat under [docs/screenshots/](docs/screenshots/).
+
 ## Architecture and features
 
 - `app/ui/` contains the Streamlit pages and chat interface.
@@ -29,7 +57,7 @@ The direct dependencies are pinned in `requirements.txt`, including the MCP vers
 
 ## Databases
 
-The application requires existing `shopping.db` and `accounts.sqlite3` files with the tables and columns checked by the read-only startup validator. Supply databases provisioned for the application; startup and tests do not create, migrate, or seed them. Keep private database files outside source control. `.gitignore` excludes both database names, `.env` files, virtual environments, Python caches, and Streamlit secrets.
+The application requires existing `shopping.db` and `accounts.sqlite3` files with the tables and columns checked by the startup validator. Supply databases provisioned for the application; startup does not seed them. Keep private database files outside source control. `.gitignore` excludes both database names, `.env` files, virtual environments, Python caches, and Streamlit secrets.
 
 Startup verifies the required tables and columns without exposing records. To run the same read-only readiness validation from the project root:
 
@@ -61,7 +89,7 @@ For a non-default shopping database, set `SHOPWISE_DB_PATH` to its absolute path
 
 ## Configuration and secrets
 
-AI chat is optional; browsing and basic application startup do not need a Gemini key. For local AI chat, copy `.env.example` to `.env` and set `GEMINI_API_KEY`. The application loads this file for the chat/agent flow. In deployments, provide secrets through the host's secret environment configuration instead of committing `.env`.
+AI chat is optional; browsing and basic application startup do not need a Gemini key. For local AI chat, copy `.env.example` to `.env` and set `GEMINI_API_KEY`. The application loads this file for the chat/agent and SMTP delivery flows, while host environment values take precedence. In deployments, provide secrets through the host's secret environment configuration instead of committing `.env`.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -70,6 +98,12 @@ AI chat is optional; browsing and basic application startup do not need a Gemini
 | `GEMINI_TIMEOUT_SECONDS` | Request timeout, accepted range 5–300 seconds | `90` |
 | `SHOPWISE_DB_PATH` | Absolute path to the existing shopping database | Project-root `shopping.db` |
 | `SHOPPING_AUTH_DB` | Path to the existing accounts database | Project-root `accounts.sqlite3` |
+| `SMTP_HOST` | SMTP server hostname for password-reset email | Unset |
+| `SMTP_PORT` | SMTP server port; port 465 uses implicit TLS | `587` |
+| `SMTP_USERNAME` | SMTP authentication username | Unset |
+| `SMTP_PASSWORD` | SMTP authentication password | Unset |
+| `SMTP_FROM_EMAIL` | Sender address for password-reset email | Unset |
+| `SMTP_USE_TLS` | Use STARTTLS except when port 465 uses implicit TLS | `true` |
 | `SHOPWISE_LOG_LEVEL` | Python logging level | `INFO` |
 | `SHOPWISE_CHAT_TIMING` | Enable timing diagnostics when set to `1` | Disabled |
 
@@ -83,7 +117,7 @@ From the project root, start the Streamlit UI:
 python -m streamlit run app\ui\web_app.py
 ```
 
-The startup validator checks both database files before rendering the login screen. Users can browse as guests; account-only data and order flows require an authenticated identity. Self-service account registration is disabled until the application has a trusted way to verify email ownership; provisioned accounts can still sign in. Password recovery and external payment processing are not configured.
+The startup validator checks both database files before rendering the login screen. Users can browse as guests; account-only data and order flows require an authenticated identity. Account registration is available and requires a password of at least 8 characters. Password resets use a six-digit email code and require working SMTP settings. SMTP values from the host environment take precedence over values in the project `.env`. External payment processing is not configured.
 
 The Gemini client starts the FastMCP server as a local stdio subprocess when a chat request needs tools. The application supplies authenticated context to that process; do not launch a server with a user ID supplied by an untrusted caller. For standalone MCP inspection, use the MCP Inspector with `python -m app.mcp.mcp_server` as its command and arguments. Do not type ordinary text into the MCP server's protocol terminal.
 
@@ -107,4 +141,4 @@ GitHub Actions runs the compilation check and complete unittest suite on pushes 
 - Streamlit session state and login throttling are process-local. The throttle is best-effort and resets on process restart; it is not a distributed rate limiter. Multiple workers or replicas need shared session and throttling infrastructure.
 - Configure Gemini credentials through a secret manager/environment variable, restrict their access, and monitor API usage. AI chat depends on external network and Gemini availability.
 - Establish tested, access-controlled backups and a recovery procedure for both SQLite files. Do not copy live database files without a consistent SQLite backup method.
-- This repository does not include a deployment platform, container setup, payment provider, email-based account recovery, distributed session store, or production identity provider. Passing CI is not a production-readiness certification.
+- This repository does not include a deployment platform, container setup, payment provider, managed email delivery provider, distributed session store, or production identity provider. Password recovery depends on the operator's SMTP configuration. Passing CI is not a production-readiness certification.

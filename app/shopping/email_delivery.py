@@ -40,7 +40,7 @@ class EmailDeliveryError(RuntimeError):
 
 
 def _smtp_settings() -> tuple[str, int, str, str, str, bool]:
-    load_dotenv(PROJECT_ROOT / ".env", override=True)
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
 
     host = _clean_smtp_setting(os.getenv("SMTP_HOST", ""))
     username = _clean_smtp_setting(os.getenv("SMTP_USERNAME", ""))
