@@ -28,7 +28,9 @@ The seeded `shopping.db` and `accounts.sqlite3` files are git-ignored. The seede
 
 ## Screenshots
 
-Placeholder: add screenshots of the login page, catalog, and AI chat under [docs/screenshots/](docs/screenshots/).
+| Login page | Store home page | AI chat |
+| --- | --- | --- |
+| ![Shopwise login page](docs/screenshots/login.png) | ![Shopwise store home page](docs/screenshots/catalog.png) | ![Shopwise AI chat showing catalog results](docs/screenshots/ai-chat.png) |
 
 ## Architecture and features
 
