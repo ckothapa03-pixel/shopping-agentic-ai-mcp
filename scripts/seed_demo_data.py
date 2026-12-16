@@ -336,7 +336,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     print(f"Created demo databases: {seeded_paths[0]} and {seeded_paths[1]}")
-    print(f"Demo login: {DEMO_EMAIL} / {DEMO_PASSWORD}")
+    print(f"Demo login email: {DEMO_EMAIL}")
+    print("Demo password is configured in the seeding script constants.")
     return 0
 
 
