@@ -6,8 +6,13 @@ from app.db.products import (
     get_catalog_facets,
     get_products_by_ids,
 )
+from app.ui.catalog_data import load_featured_products
 import app.db.database as database
-from tests.database_fixture import create_shopwise_databases
+from scripts.seed_demo_data import seed_demo_data
+from tests.database_fixture import (
+    create_shopwise_databases,
+    isolated_database_path,
+)
 
 
 class ProductCatalogTests(unittest.TestCase):
@@ -139,6 +144,47 @@ class ProductCatalogTests(unittest.TestCase):
     def test_offset_must_be_a_non_negative_integer(self) -> None:
         with self.assertRaisesRegex(ValueError, "offset"):
             find_products(offset=-1)
+
+
+class FeaturedProductTests(unittest.TestCase):
+    def setUp(self) -> None:
+        original_db_path = database.DB_PATH
+        self.addCleanup(setattr, database, "DB_PATH", original_db_path)
+        load_featured_products.clear()
+        self.addCleanup(load_featured_products.clear)
+
+    def test_preferred_featured_products_keep_their_order(self) -> None:
+        shopping_db, _account_db = create_shopwise_databases(self)
+        database.DB_PATH = shopping_db
+
+        featured = load_featured_products()
+
+        self.assertEqual(
+            [product["id"] for product in featured],
+            [100, 64, 81, 80, 53, 60],
+        )
+
+    def test_demo_seed_fills_six_featured_product_slots(self) -> None:
+        shopping_db = isolated_database_path(self, suffix="-demo-shopping.db")
+        account_db = isolated_database_path(self, suffix="-demo-accounts.sqlite3")
+        seed_demo_data(shopping_db, account_db, force=True)
+        database.DB_PATH = shopping_db
+
+        featured = load_featured_products()
+
+        self.assertEqual(len(featured), 6)
+        self.assertEqual(len({product["id"] for product in featured}), 6)
+        self.assertTrue(all(product["stock"] > 0 for product in featured))
+        self.assertEqual(
+            [product["id"] for product in featured],
+            [
+                product["id"]
+                for product in sorted(
+                    featured,
+                    key=lambda product: (-product["rating_avg"], product["id"]),
+                )
+            ],
+        )
 
 
 if __name__ == "__main__":

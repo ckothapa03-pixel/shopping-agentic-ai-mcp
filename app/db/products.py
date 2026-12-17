@@ -239,6 +239,36 @@ def get_products_by_ids(product_ids: list[int]) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
+def get_in_stock_products_by_rating(
+    limit: int,
+    exclude_ids: list[int] | None = None,
+) -> list[dict[str, Any]]:
+    """Return in-stock products ordered by rating, then by ascending product id."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise ValueError("limit must be a positive integer")
+    excluded = exclude_ids or []
+    if any(
+        isinstance(product_id, bool)
+        or not isinstance(product_id, int)
+        or product_id < 1
+        for product_id in excluded
+    ):
+        raise ValueError("Product ids must be positive integers")
+
+    query = _PRODUCT_SELECT + " WHERE p.stock > 0"
+    params: list[Any] = []
+    if excluded:
+        placeholders = ", ".join("?" for _ in excluded)
+        query += f" AND p.id NOT IN ({placeholders})"
+        params.extend(excluded)
+    query += " ORDER BY p.rating_avg DESC, p.id ASC LIMIT ?"
+    params.append(limit)
+
+    with closing(get_connection()) as connection:
+        rows = connection.execute(query, params).fetchall()
+    return [dict(row) for row in rows]
+
+
 def get_product_details(product_id: int) -> dict[str, Any] | None:
     if isinstance(product_id, bool) or not isinstance(product_id, int) or product_id < 1:
         raise ValueError("Product id must be a positive integer")
