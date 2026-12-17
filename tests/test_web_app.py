@@ -1,7 +1,10 @@
 import asyncio
 import os
 import sys
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -42,6 +45,36 @@ class _AsyncContext:
 
 
 class GroundedChatAnswerTests(unittest.TestCase):
+    def test_web_app_imports_from_outside_repository_root(self) -> None:
+        web_app_path = PROJECT_ROOT / "app" / "ui" / "web_app.py"
+        import_script = "\n".join(
+            (
+                "import importlib.util",
+                "import sys",
+                "from pathlib import Path",
+                "module_path = Path(sys.argv[1])",
+                "spec = importlib.util.spec_from_file_location('app.ui.web_app', module_path)",
+                "module = importlib.util.module_from_spec(spec)",
+                "sys.modules[spec.name] = module",
+                "spec.loader.exec_module(module)",
+            )
+        )
+        environment = os.environ.copy()
+        environment.pop("PYTHONPATH", None)
+
+        with tempfile.TemporaryDirectory() as working_directory:
+            result = subprocess.run(
+                [sys.executable, "-c", import_script, str(web_app_path)],
+                cwd=working_directory,
+                env=environment,
+                capture_output=True,
+                check=False,
+                text=True,
+                timeout=30,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_gemini_key_prefers_environment_then_uses_streamlit_secrets(self) -> None:
         secrets = SimpleNamespace(secrets={"GEMINI_API_KEY": "secret-test-key"})
         with (
