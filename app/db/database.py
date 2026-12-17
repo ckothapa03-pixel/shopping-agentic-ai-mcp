@@ -1,13 +1,35 @@
 from pathlib import Path
 import os
 import sqlite3
+import tempfile
 
-# Project root = agentic-ai-project/
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = Path(
-    os.environ.get("SHOPWISE_DB_PATH") or PROJECT_ROOT / "shopping.db"
-).expanduser().resolve()
+
+
+def _default_data_directory() -> Path:
+    if os.access(PROJECT_ROOT, os.W_OK):
+        return PROJECT_ROOT
+    return Path(tempfile.gettempdir()) / "shopwise"
+
+
+def _shopping_database_path() -> Path:
+    configured = os.environ.get("SHOPWISE_DB_PATH")
+    if configured:
+        return Path(configured).expanduser().resolve()
+    return (_default_data_directory() / "shopping.db").resolve()
+
+
+DB_PATH = _shopping_database_path()
 SQLITE_BUSY_TIMEOUT_MS = 5000
+
+
+def get_account_database_path(
+    shopping_db_path: Path | str | None = None,
+) -> Path:
+    configured = os.environ.get("SHOPPING_AUTH_DB")
+    if configured:
+        return Path(configured).expanduser().resolve()
+    return Path(shopping_db_path or DB_PATH).expanduser().resolve().parent / "accounts.sqlite3"
 
 
 def _configure_connection(connection: sqlite3.Connection) -> sqlite3.Connection:

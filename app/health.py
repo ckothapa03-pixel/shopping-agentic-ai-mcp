@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 import importlib
 import importlib.util
-import os
 from pathlib import Path
 import sys
 from typing import Callable
@@ -11,6 +10,7 @@ from typing import Callable
 from dotenv import load_dotenv
 
 from app.db.schema import validate_account_schema, validate_shopping_schema
+from app.agent.gemini_config import gemini_api_key
 from app.observability import configure_logging, log_failure
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,14 @@ def _check(name: str, operation: Callable[[], None]) -> HealthCheck:
 def _check_runtime() -> None:
     if sys.version_info < (3, 11):
         raise RuntimeError("Python 3.11 or newer is required.")
-    for module in ("streamlit", "google.genai", "mcp", "dotenv", "app.mcp.mcp_server"):
+    for module in (
+        "streamlit",
+        "google.genai",
+        "httpx",
+        "mcp",
+        "dotenv",
+        "app.mcp.mcp_server",
+    ):
         importlib.import_module(module)
     if importlib.util.find_spec("app.ui.web_app") is None:
         raise ModuleNotFoundError("Streamlit application entry point is unavailable.")
@@ -49,7 +56,7 @@ def collect_health_checks() -> tuple[str, list[HealthCheck]]:
         _check("Shopping database", validate_shopping_schema),
         _check("Accounts database", validate_account_schema),
     ]
-    if os.getenv("GEMINI_API_KEY"):
+    if gemini_api_key():
         checks.append(HealthCheck("Gemini configuration", "healthy", "Configured."))
     else:
         checks.append(

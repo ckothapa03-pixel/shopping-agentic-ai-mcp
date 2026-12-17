@@ -1,5 +1,8 @@
+import os
 import sqlite3
 import unittest
+from contextlib import closing
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import app.db.database as database
@@ -12,6 +15,9 @@ class RAGRecommendationTests(unittest.TestCase):
     def setUp(self) -> None:
         original_db_path = database.DB_PATH
         self.addCleanup(setattr, database, "DB_PATH", original_db_path)
+        self.api_key_patcher = patch.dict(os.environ, {"GEMINI_API_KEY": ""})
+        self.api_key_patcher.start()
+        self.addCleanup(self.api_key_patcher.stop)
         self.db = isolated_database_path(self, suffix=".db")
         connection = sqlite3.connect(self.db)
         connection.executescript(
@@ -69,6 +75,107 @@ class RAGRecommendationTests(unittest.TestCase):
             retrieve_chunks("")
         with self.assertRaises(ValueError):
             ingest_document("", "policy", "content")
+
+    def test_semantic_search_ranks_by_cosine_similarity_and_migrates_legacy_table(self) -> None:
+        embeddings = {
+            "A compact espresso machine brews coffee.": [1.0, 0.0],
+            "A vehicle engine requires oil.": [0.0, 1.0],
+            "morning caffeine beverage": [0.99, 0.01],
+        }
+
+        def embed_content(*, model: str, contents: list[str]) -> SimpleNamespace:
+            self.assertEqual(model, "gemini-embedding-001")
+            return SimpleNamespace(
+                embeddings=[
+                    SimpleNamespace(values=embeddings[text])
+                    for text in contents
+                ]
+            )
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+            patch("app.rag.retrieval.genai.Client") as client_class,
+        ):
+            client_class.return_value.models.embed_content.side_effect = embed_content
+            ingest_document(
+                "Equipment Guide",
+                "guide",
+                "A compact espresso machine brews coffee.\n\n"
+                "A vehicle engine requires oil.",
+            )
+            results = retrieve_chunks("morning caffeine beverage", limit=2)
+
+        self.assertEqual(
+            results[0]["chunk_text"],
+            "A compact espresso machine brews coffee.",
+        )
+        self.assertGreater(results[0]["score"], results[1]["score"])
+        self.assertEqual(
+            results[0]["score"],
+            0.99 / ((0.99**2 + 0.01**2) ** 0.5),
+        )
+        with closing(sqlite3.connect(self.db)) as connection:
+            columns = {
+                row[1]: row
+                for row in connection.execute("PRAGMA table_info(rag_chunks)")
+            }
+            embeddings_stored = connection.execute(
+                "SELECT COUNT(*) FROM rag_chunks WHERE embedding IS NOT NULL"
+            ).fetchone()[0]
+        self.assertIn("embedding", columns)
+        self.assertEqual(columns["embedding"][3], 0)
+        self.assertEqual(embeddings_stored, 2)
+
+    def test_missing_api_key_falls_back_to_keyword_scoring(self) -> None:
+        with patch("app.rag.retrieval.genai.Client") as client_class:
+            ingest_document(
+                "Return Policy",
+                "policy",
+                "Products may be returned within 30 days.\n\n"
+                "Shipping takes two business days.",
+            )
+            results = retrieve_chunks("return policy 30 days")
+
+        client_class.assert_not_called()
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["source_name"], "Return Policy")
+        self.assertEqual(results[0]["score"], 2)
+
+    def test_embedding_api_error_falls_back_to_keyword_scoring(self) -> None:
+        embeddings = {
+            "Router setup guide": [0.0, 1.0],
+            "Ocean wave survey": [1.0, 0.0],
+        }
+
+        def embed_content(*, model: str, contents: list[str]) -> SimpleNamespace:
+            self.assertEqual(model, "gemini-embedding-001")
+            if contents == ["router"]:
+                raise RuntimeError("simulated embedding API failure")
+            return SimpleNamespace(
+                embeddings=[
+                    SimpleNamespace(values=embeddings[text])
+                    for text in contents
+                ]
+            )
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+            patch("app.rag.retrieval.genai.Client") as client_class,
+        ):
+            client_class.return_value.models.embed_content.side_effect = embed_content
+            ingest_document(
+                "Reference",
+                "guide",
+                "Router setup guide\n\nOcean wave survey",
+            )
+            results = retrieve_chunks("router")
+
+        self.assertEqual(results[0]["chunk_text"], "Router setup guide")
+        self.assertEqual(results[0]["score"], 1)
+        self.assertEqual(
+            client_class.return_value.models.embed_content.call_count,
+            2,
+        )
 
 
 if __name__ == "__main__":

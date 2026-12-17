@@ -6,6 +6,7 @@ import os
 import unittest
 from unittest.mock import patch
 
+from app.db.bootstrap import ensure_demo_databases
 from app.db import schema
 from app.shopping.authentication import authenticate_account
 from app.shopping.login_protection import clear_login_failures
@@ -70,3 +71,25 @@ class SeedDemoDataTests(unittest.TestCase):
         self.assertEqual(exit_code, 1)
         self.assertIn("Refusing to overwrite", stderr.getvalue())
         self.assertIn("--force", stderr.getvalue())
+
+    def test_startup_seeds_missing_databases_without_overwriting_existing_files(self) -> None:
+        shopping_path = isolated_database_path(self, suffix="-bootstrap-shopping.db")
+        account_path = isolated_database_path(self, suffix="-bootstrap-accounts.sqlite3")
+        shopping_path.unlink()
+        account_path.unlink()
+
+        ensure_demo_databases(shopping_path, account_path)
+        self.assertTrue(shopping_path.is_file())
+        self.assertTrue(account_path.is_file())
+
+        shopping_before = shopping_path.read_bytes()
+        account_path.unlink()
+        ensure_demo_databases(shopping_path, account_path)
+        self.assertEqual(shopping_path.read_bytes(), shopping_before)
+        self.assertTrue(account_path.is_file())
+
+        account_before = account_path.read_bytes()
+        shopping_path.unlink()
+        ensure_demo_databases(shopping_path, account_path)
+        self.assertEqual(account_path.read_bytes(), account_before)
+        self.assertTrue(shopping_path.is_file())

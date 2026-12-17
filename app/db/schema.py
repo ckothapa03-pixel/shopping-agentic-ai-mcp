@@ -1,8 +1,12 @@
-import os
 from contextlib import closing
 from pathlib import Path
 
-from app.db.database import DB_PATH, connect_readonly, connect_writable
+from app.db.database import (
+    DB_PATH,
+    connect_readonly,
+    connect_writable,
+    get_account_database_path,
+)
 
 REQUIRED_SHOPPING_TABLES = {
     "addresses",
@@ -62,8 +66,7 @@ REQUIRED_ACCOUNT_COLUMNS = {
 
 
 def _account_database_path() -> Path:
-    configured = os.environ.get("SHOPPING_AUTH_DB")
-    return Path(configured).resolve() if configured else DB_PATH.parent / "accounts.sqlite3"
+    return get_account_database_path(DB_PATH)
 
 
 def _validate_database(path: Path, required_columns: dict[str, set[str]]) -> None:

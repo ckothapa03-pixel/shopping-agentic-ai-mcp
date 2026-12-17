@@ -6,12 +6,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ContextManager
 
-from dotenv import load_dotenv
 from google import genai
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from app.agent.agent import respond
+from app.agent.gemini_config import gemini_api_key
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -47,12 +47,11 @@ async def _respond_with_agent(
     on_stage: Callable[[str], None] | None = None,
     user_id: str | None = None,
 ) -> str:
-    load_dotenv(PROJECT_ROOT / ".env")
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = gemini_api_key()
     if not api_key:
         raise RuntimeError(
-            "Gemini is not configured. Set GEMINI_API_KEY in the project-root "
-            ".env file or in your environment, then restart the app."
+            "The AI assistant is not configured. Add GEMINI_API_KEY to "
+            "Streamlit Secrets or your local .env file."
         )
 
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
@@ -72,6 +71,7 @@ async def _respond_with_agent(
             on_text_delta=on_text_delta,
             on_stage=on_stage,
             user_id=user_id,
+            api_key=api_key,
         )
 
 
@@ -86,6 +86,7 @@ async def _respond_with_client(
     on_text_delta: Callable[[str], None] | None,
     on_stage: Callable[[str], None] | None,
     user_id: str | None = None,
+    api_key: str | None = None,
 ) -> str:
     if on_stage is not None:
         on_stage("gemini_client_initialized")
@@ -101,6 +102,7 @@ async def _respond_with_client(
         on_text_delta=on_text_delta,
         on_stage=on_stage,
         user_id=user_id,
+        api_key=api_key,
     )
 
 
@@ -142,18 +144,23 @@ async def _respond_with_mcp(
     on_text_delta: Callable[[str], None] | None,
     on_stage: Callable[[str], None] | None,
     user_id: str | None = None,
+    api_key: str | None = None,
 ) -> str:
+    server_environment = {
+        "SHOPWISE_CHAT_TIMING": os.getenv(
+            "SHOPWISE_CHAT_TIMING",
+            "",
+        ),
+        "SHOPWISE_USER_ID": user_id or "",
+    }
+    if api_key is not None:
+        server_environment["GEMINI_API_KEY"] = api_key
+
     server_parameters = StdioServerParameters(
         command=sys.executable,
         args=["-m", "app.mcp.mcp_server"],
         cwd=str(PROJECT_ROOT),
-        env={
-            "SHOPWISE_CHAT_TIMING": os.getenv(
-                "SHOPWISE_CHAT_TIMING",
-                "",
-            ),
-            "SHOPWISE_USER_ID": user_id or "",
-        },
+        env=server_environment,
     )
     if on_stage is not None:
         on_stage("mcp_process_starting")

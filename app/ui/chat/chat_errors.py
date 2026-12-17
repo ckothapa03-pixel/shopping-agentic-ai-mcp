@@ -1,20 +1,15 @@
 import asyncio
 import logging
-import os
-from pathlib import Path
 
 import httpx
-from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.agent.gemini_config import gemini_api_key
 
 def _chat_error_message(error: Exception) -> str:
-    load_dotenv(PROJECT_ROOT / ".env")
-
-    if not os.getenv("GEMINI_API_KEY"):
+    if not gemini_api_key():
         return (
-            "The AI assistant is not configured yet. Add GEMINI_API_KEY to "
-            "the project-root .env file, then restart Shopwise."
+            "The AI assistant is not configured yet. Ask the app owner to add "
+            "GEMINI_API_KEY in Streamlit Secrets, or set it in your local .env file."
         )
 
     category, _status_code = _classify_chat_error(error)

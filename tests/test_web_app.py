@@ -3,9 +3,10 @@ import os
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
+from streamlit.errors import StreamlitSecretNotFoundError
 from google.genai._gaos.lib.compat_errors import (
     APIConnectionError,
     APITimeoutError,
@@ -16,6 +17,7 @@ from google.genai._gaos.lib.compat_errors import (
 )
 
 from app.agent.chat_runtime import PROJECT_ROOT, _respond_with_agent
+from app.agent.gemini_config import gemini_api_key
 from app.ui.chat.chat_errors import (
     _chat_error_message,
     _classify_chat_error,
@@ -40,6 +42,40 @@ class _AsyncContext:
 
 
 class GroundedChatAnswerTests(unittest.TestCase):
+    def test_gemini_key_prefers_environment_then_uses_streamlit_secrets(self) -> None:
+        secrets = SimpleNamespace(secrets={"GEMINI_API_KEY": "secret-test-key"})
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "environment-test-key"}),
+            patch("app.agent.gemini_config.st", secrets),
+        ):
+            self.assertEqual(gemini_api_key(), "environment-test-key")
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": ""}),
+            patch("app.agent.gemini_config.st", secrets),
+        ):
+            self.assertEqual(gemini_api_key(), "secret-test-key")
+
+    def test_missing_gemini_key_has_friendly_chat_message(self) -> None:
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": ""}),
+            patch("app.agent.gemini_config.st", SimpleNamespace(secrets={})),
+        ):
+            message = _chat_error_message(RuntimeError("missing key"))
+
+        self.assertIn("AI assistant is not configured", message)
+        self.assertIn("Streamlit Secrets", message)
+
+    def test_missing_secrets_file_does_not_raise(self) -> None:
+        secrets = SimpleNamespace(
+            get=Mock(side_effect=StreamlitSecretNotFoundError("secrets not found"))
+        )
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": ""}),
+            patch("app.agent.gemini_config.st", SimpleNamespace(secrets=secrets)),
+        ):
+            self.assertIsNone(gemini_api_key())
+
     def test_classifies_timeout_connection_auth_rate_and_api_failures(self) -> None:
         cases = (
             (httpx.ReadTimeout("private timeout text"), "timeout", "timed out"),
@@ -140,7 +176,11 @@ class GroundedChatAnswerTests(unittest.TestCase):
         mcp_session = SimpleNamespace(initialize=AsyncMock())
         session_context = _AsyncContext(mcp_session)
         with (
-            patch.dict(os.environ, {"GEMINI_API_KEY": "unit-test-key"}),
+            patch.dict(os.environ, {"GEMINI_API_KEY": ""}),
+            patch(
+                "app.agent.gemini_config.st",
+                SimpleNamespace(secrets={"GEMINI_API_KEY": "secret-test-key"}),
+            ),
             patch("app.agent.chat_runtime.respond", agent),
             patch("app.agent.chat_runtime.genai.Client", return_value=fake_genai) as gemini_client,
             patch(
@@ -155,10 +195,14 @@ class GroundedChatAnswerTests(unittest.TestCase):
             answer = asyncio.run(_respond_with_agent("Hii", history))
 
         self.assertEqual(answer, "Gemini-generated greeting")
-        gemini_client.assert_called_once()
+        gemini_client.assert_called_once_with(api_key="secret-test-key")
         agent.assert_awaited_once()
         self.assertIs(agent.await_args.kwargs["session"], mcp_session)
         mcp_client.assert_called_once()
+        self.assertEqual(
+            mcp_client.call_args.args[0].env["GEMINI_API_KEY"],
+            "secret-test-key",
+        )
         mcp_session.initialize.assert_awaited_once()
 
     def test_product_request_starts_mcp_and_cleans_up_sessions(self) -> None:
@@ -191,6 +235,10 @@ class GroundedChatAnswerTests(unittest.TestCase):
         self.assertEqual(parameters.command, sys.executable)
         self.assertEqual(parameters.args, ["-m", "app.mcp.mcp_server"])
         self.assertEqual(parameters.cwd, str(PROJECT_ROOT))
+        self.assertEqual(
+            parameters.env["GEMINI_API_KEY"],
+            "unit-test-key",
+        )
         self.assertEqual(
             session_factory.call_args.args,
             ("read-stream", "write-stream"),

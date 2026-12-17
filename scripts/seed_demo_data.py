@@ -78,7 +78,7 @@ CREATE TABLE rag_documents (
 );
 CREATE TABLE rag_chunks (
     id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL,
-    chunk_index INTEGER NOT NULL, chunk_text TEXT NOT NULL
+    chunk_index INTEGER NOT NULL, chunk_text TEXT NOT NULL, embedding TEXT
 );
 """
 

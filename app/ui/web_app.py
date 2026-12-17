@@ -18,6 +18,7 @@ from app.ui.orders_page import _render_orders
 from app.ui.order_detail_page import _render_order_detail
 from app.ui.comparison_page import _render_comparison
 from app.db.user_data import get_cart, set_cart_quantity
+from app.db.bootstrap import ensure_demo_databases
 from app.observability import configure_logging, log_failure
 
 def _render_login_screen() -> None:
@@ -30,9 +31,10 @@ def main() -> None:
     configure_logging()
     st.set_page_config(page_title="Shopwise", page_icon="🛍️", layout="wide")
     try:
+        ensure_demo_databases()
         validate_shopping_schema()
         validate_account_schema()
-    except (OSError, sqlite3.Error, RuntimeError) as error:
+    except (OSError, sqlite3.Error, RuntimeError, ValueError) as error:
         log_failure("startup_schema_validation_failed", error)
         st.error("Shopwise could not connect to its data store. Please try again later.")
         return

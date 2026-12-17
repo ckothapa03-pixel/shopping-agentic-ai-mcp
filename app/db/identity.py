@@ -1,16 +1,12 @@
-import os
 from contextlib import closing
 from pathlib import Path
 from typing import TypedDict
 
-from app.db.database import DB_PATH, connect_readonly
+from app.db.database import DB_PATH, connect_readonly, get_account_database_path
 
 
 def _account_database_path() -> Path:
-    configured = os.environ.get("SHOPPING_AUTH_DB")
-    if configured:
-        return Path(configured).resolve()
-    return Path(__file__).resolve().parents[2] / "accounts.sqlite3"
+    return get_account_database_path()
 
 
 class ShoppingUser(TypedDict):
