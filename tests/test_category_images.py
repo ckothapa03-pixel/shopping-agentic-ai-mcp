@@ -3,10 +3,11 @@ import unittest
 from app.ui.catalog_home import CATEGORY_IMAGES, _category_image
 from app.ui.product_images import (
     PRODUCT_IMAGES_BY_ID,
+    PRODUCT_IMAGES_BY_NAME,
     PRODUCT_IMAGE_DIRECTORY,
     get_product_image_path,
 )
-from scripts.seed_demo_data import CATEGORIES
+from scripts.seed_demo_data import CATEGORIES, PRODUCTS
 
 
 class CategoryImageTests(unittest.TestCase):
@@ -64,3 +65,46 @@ class ProductImageFallbackTests(unittest.TestCase):
         )
 
         self.assertEqual(image_path, PRODUCT_IMAGE_DIRECTORY / filename)
+        self.assertTrue(image_path.is_file())
+
+    def test_existing_product_name_mapping_still_works(self) -> None:
+        product_name, filename = next(iter(PRODUCT_IMAGES_BY_NAME.items()))
+
+        image_path = get_product_image_path(
+            {"id": 999999, "name": product_name, "category": "Gaming"}
+        )
+
+        self.assertEqual(image_path, PRODUCT_IMAGE_DIRECTORY / filename)
+        self.assertTrue(image_path.is_file())
+
+    def test_every_seeded_product_name_resolves_to_an_image_file(self) -> None:
+        for product_name, *_ in PRODUCTS:
+            with self.subTest(product=product_name):
+                image_path = get_product_image_path(
+                    {
+                        "id": -1,
+                        "name": product_name,
+                        "category": "Unmapped category",
+                    }
+                )
+                self.assertIsNotNone(image_path)
+                self.assertTrue(image_path.is_file())
+
+    def test_keyboard_and_mouse_products_get_distinct_type_images(self) -> None:
+        keyboard_image = get_product_image_path(
+            {
+                "id": -1,
+                "name": "Mechanical Gaming Keyboard",
+                "category": "Gaming",
+            }
+        )
+        mouse_image = get_product_image_path(
+            {
+                "id": -1,
+                "name": "Wireless Gaming Mouse",
+                "category": "Gaming",
+            }
+        )
+
+        self.assertEqual(keyboard_image.name, "keyboard.svg")
+        self.assertEqual(mouse_image.name, "mouse.svg")

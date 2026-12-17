@@ -1,10 +1,12 @@
 from pathlib import Path
+import re
 
 from app.ui.category_images import get_category_image_path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PRODUCT_IMAGE_DIRECTORY = PROJECT_ROOT / "assets" / "images" / "products"
+PRODUCT_TYPE_IMAGE_DIRECTORY = PRODUCT_IMAGE_DIRECTORY / "types"
 
 
 PRODUCT_IMAGES_BY_ID: dict[int, str] = {
@@ -25,14 +27,60 @@ PRODUCT_IMAGES_BY_NAME: dict[str, str] = {
     "Samsung 500GB Portable SSD": "samsung-t7.jpg",
 }
 
+PRODUCT_TYPE_IMAGES_BY_KEYWORD = (
+    (("mouse and keyboard set", "keyboard and mouse set"), "mouse-keyboard-set.svg"),
+    (("headset",), "headset.svg"),
+    (("headphones", "headphone"), "headphones.svg"),
+    (("power bank", "powerbank"), "power-bank.svg"),
+    (("hard drive", "hard disk", "harddisk"), "hard-drive.svg"),
+    (("sleeve",), "laptop-sleeve.svg"),
+    (("mesh",), "mesh-wifi.svg"),
+    (("camera",), "smart-camera.svg"),
+    (("bulb",), "smart-bulb.svg"),
+    (("plug",), "smart-plug.svg"),
+    (("fitness band", "band"), "fitness-band.svg"),
+    (("smartwatch", "smart watch"), "smartwatch.svg"),
+    (("watch",), "smartwatch.svg"),
+    (("hdmi",), "hdmi-cable.svg"),
+    (("usb cable", "usb c cable", "cable"), "usb-cable.svg"),
+    (("charger",), "charger.svg"),
+    (("keyboard",), "keyboard.svg"),
+    (("mouse",), "mouse.svg"),
+    (("laptop", "ultrabook"), "laptop.svg"),
+    (("monitor",), "monitor.svg"),
+    (("router",), "router.svg"),
+    (("ssd",), "ssd.svg"),
+)
+
+
+def _product_type_image_path(name: str) -> Path | None:
+    words = re.findall(r"[a-z0-9]+", name.casefold())
+    for keywords, filename in PRODUCT_TYPE_IMAGES_BY_KEYWORD:
+        for keyword in keywords:
+            keyword_words = keyword.split()
+            if any(
+                words[index : index + len(keyword_words)] == keyword_words
+                for index in range(len(words) - len(keyword_words) + 1)
+            ):
+                path = PRODUCT_TYPE_IMAGE_DIRECTORY / filename
+                if path.is_file():
+                    return path
+                break
+    return None
+
 
 def get_product_image_path(product: dict) -> Path | None:
     product_id = product.get("id")
     filename = PRODUCT_IMAGES_BY_ID.get(product_id)
     if filename is None:
         filename = PRODUCT_IMAGES_BY_NAME.get(str(product.get("name") or "").strip())
-    if filename is None:
-        return get_category_image_path(product.get("category"))
-    path = PRODUCT_IMAGE_DIRECTORY / filename
-    return path if path.is_file() else None
+    if filename is not None:
+        path = PRODUCT_IMAGE_DIRECTORY / filename
+        if path.is_file():
+            return path
+
+    type_image = _product_type_image_path(str(product.get("name") or ""))
+    if type_image is not None:
+        return type_image
+    return get_category_image_path(product.get("category"))
 
