@@ -4,54 +4,18 @@ from pathlib import Path
 import streamlit as st
 
 from app.ui.catalog_data import load_featured_products
+from app.ui.category_images import (
+    CATEGORY_IMAGES,
+    get_category_image_path,
+)
 from app.ui.product_card import _render_product
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 HERO_IMAGE_PATH = PROJECT_ROOT / "assets" / "hero" / "shopwise-hero-still-life.png"
 
-CATEGORY_ICONS = (
-    ("audio", "headphones"),
-    ("cable", "cable"),
-    ("charger", "cable"),
-    ("gaming", "sports_esports"),
-    ("laptop", "laptop_mac"),
-    ("keyboard", "keyboard"),
-    ("mouse", "mouse"),
-    ("monitor", "desktop_windows"),
-    ("network", "router"),
-    ("smart home", "home_iot_device"),
-    ("storage", "database"),
-    ("wearable", "watch"),
-    ("mobile", "devices"),
-)
-
-CATEGORY_IMAGES = {
-    "Audio": "headphones.svg",
-    "Cables & Chargers": "cables.svg",
-    "Gaming": "gaming.svg",
-    "Laptop Accessories": "laptop.svg",
-    "Mice & Keyboards": "mice-keyboard.svg",
-    "Monitors & Displays": "monitor.svg",
-    "Networking": "networking.svg",
-    "Smart Home": "smart-home.svg",
-    "Storage": "storage.svg",
-    "Wearables & Mobile": "wearable.svg",
-}
-
 def _category_image(category: str) -> Path | None:
-    for label, filename in CATEGORY_IMAGES.items():
-        if category.casefold() == label.casefold():
-            path = PROJECT_ROOT / "assets" / "images" / "categories" / filename
-            return path if path.is_file() else None
-    return None
-
-def _category_icon(category: str) -> str:
-    normalized = category.casefold()
-    return next(
-        (icon for word, icon in CATEGORY_ICONS if word in normalized),
-        "category",
-    )
+    return get_category_image_path(category)
 
 def _select_catalog_category(category: str) -> None:
     st.session_state["category_nav"] = category
@@ -126,7 +90,11 @@ def _render_home_categories(categories: list[str]) -> None:
                         if image_path is not None:
                             st.image(str(image_path), width="content")
                         else:
-                            st.markdown(f":material/{_category_icon(category)}:")
+                            st.markdown(
+                                '<div class="category-image-placeholder" '
+                                'aria-hidden="true"></div>',
+                                unsafe_allow_html=True,
+                            )
                         st.button(
                             category,
                             key=f"home-category-select-{index}",

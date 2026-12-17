@@ -1,0 +1,66 @@
+import unittest
+
+from app.ui.catalog_home import CATEGORY_IMAGES, _category_image
+from app.ui.product_images import (
+    PRODUCT_IMAGES_BY_ID,
+    PRODUCT_IMAGE_DIRECTORY,
+    get_product_image_path,
+)
+from scripts.seed_demo_data import CATEGORIES
+
+
+class CategoryImageTests(unittest.TestCase):
+    def test_all_demo_categories_resolve_to_an_image_file(self) -> None:
+        for category, _slug in CATEGORIES:
+            with self.subTest(category=category):
+                image_path = _category_image(category)
+                self.assertIsNotNone(image_path)
+                self.assertTrue(image_path.is_file())
+
+    def test_real_catalog_category_names_still_resolve(self) -> None:
+        for category in CATEGORY_IMAGES:
+            with self.subTest(category=category):
+                image_path = _category_image(category)
+                self.assertIsNotNone(image_path)
+                self.assertTrue(image_path.is_file())
+
+    def test_normalized_names_and_keywords_resolve(self) -> None:
+        expected_filenames = {
+            "  CABLES and chargers  ": "cables.svg",
+            "Audio equipment": "headphones.svg",
+            "Mouse accessories": "mice-keyboard.svg",
+            "Display": "monitor.svg",
+            "Network devices": "networking.svg",
+            "Mobile": "wearable.svg",
+        }
+
+        for category, filename in expected_filenames.items():
+            with self.subTest(category=category):
+                self.assertEqual(_category_image(category).name, filename)
+
+
+class ProductImageFallbackTests(unittest.TestCase):
+    def test_unmapped_product_uses_its_category_image(self) -> None:
+        product = {
+            "id": 999999,
+            "name": "Unmapped Demo Product",
+            "category": "Mice & Keyboard",
+        }
+
+        image_path = get_product_image_path(product)
+
+        self.assertEqual(image_path.name, "mice-keyboard.svg")
+        self.assertTrue(image_path.is_file())
+
+    def test_existing_product_image_mapping_takes_precedence(self) -> None:
+        product_id, filename = next(iter(PRODUCT_IMAGES_BY_ID.items()))
+
+        image_path = get_product_image_path(
+            {
+                "id": product_id,
+                "name": "Unmapped Demo Product",
+                "category": "Gaming",
+            }
+        )
+
+        self.assertEqual(image_path, PRODUCT_IMAGE_DIRECTORY / filename)
