@@ -31,6 +31,10 @@ On first UI startup, missing `shopping.db` or `accounts.sqlite3` files are creat
 | --- | --- | --- |
 | ![Shopwise login page](docs/screenshots/login.png) | ![Shopwise store home page](docs/screenshots/catalog.png) | ![Shopwise AI chat showing catalog results](docs/screenshots/ai-chat.png) |
 
+## Image credits
+
+Demo product photos are generic stock photos from Pexels and Unsplash, used under their free licenses.
+
 ## Architecture
 
 ```mermaid

@@ -6,6 +6,7 @@ from app.ui.category_images import get_category_image_path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PRODUCT_IMAGE_DIRECTORY = PROJECT_ROOT / "assets" / "images" / "products"
+PRODUCT_DEMO_IMAGE_DIRECTORY = PRODUCT_IMAGE_DIRECTORY / "demo"
 PRODUCT_TYPE_IMAGE_DIRECTORY = PRODUCT_IMAGE_DIRECTORY / "types"
 
 
@@ -53,7 +54,11 @@ PRODUCT_TYPE_IMAGES_BY_KEYWORD = (
 )
 
 
-def _product_type_image_path(name: str) -> Path | None:
+def _product_image_path_for_name(
+    name: str,
+    directory: Path,
+    extension: str,
+) -> Path | None:
     words = re.findall(r"[a-z0-9]+", name.casefold())
     for keywords, filename in PRODUCT_TYPE_IMAGES_BY_KEYWORD:
         for keyword in keywords:
@@ -62,11 +67,26 @@ def _product_type_image_path(name: str) -> Path | None:
                 words[index : index + len(keyword_words)] == keyword_words
                 for index in range(len(words) - len(keyword_words) + 1)
             ):
-                path = PRODUCT_TYPE_IMAGE_DIRECTORY / filename
+                path = directory / f"{Path(filename).stem}.{extension}"
                 if path.is_file():
                     return path
-                break
     return None
+
+
+def _product_type_image_path(name: str) -> Path | None:
+    return _product_image_path_for_name(
+        name,
+        PRODUCT_TYPE_IMAGE_DIRECTORY,
+        "svg",
+    )
+
+
+def _product_demo_image_path(name: str) -> Path | None:
+    return _product_image_path_for_name(
+        name,
+        PRODUCT_DEMO_IMAGE_DIRECTORY,
+        "jpg",
+    )
 
 
 def get_product_image_path(product: dict) -> Path | None:
@@ -79,7 +99,12 @@ def get_product_image_path(product: dict) -> Path | None:
         if path.is_file():
             return path
 
-    type_image = _product_type_image_path(str(product.get("name") or ""))
+    name = str(product.get("name") or "")
+    demo_image = _product_demo_image_path(name)
+    if demo_image is not None:
+        return demo_image
+
+    type_image = _product_type_image_path(name)
     if type_image is not None:
         return type_image
     return get_category_image_path(product.get("category"))

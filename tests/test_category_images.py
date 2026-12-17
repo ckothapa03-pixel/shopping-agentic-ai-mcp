@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 
 from app.ui.catalog_home import CATEGORY_IMAGES, _category_image
 from app.ui.product_images import (
@@ -76,6 +79,30 @@ class ProductImageFallbackTests(unittest.TestCase):
 
         self.assertEqual(image_path, PRODUCT_IMAGE_DIRECTORY / filename)
         self.assertTrue(image_path.is_file())
+
+    def test_demo_product_photo_precedes_type_svg_and_specific_match_wins(self) -> None:
+        product = {
+            "id": -1,
+            "name": "Wireless Mouse and Keyboard Set",
+            "category": "Mice & Keyboard",
+        }
+
+        with tempfile.TemporaryDirectory() as temp_directory:
+            photo_directory = Path(temp_directory)
+            for filename in (
+                "mouse-keyboard-set.jpg",
+                "mouse.jpg",
+                "keyboard.jpg",
+            ):
+                (photo_directory / filename).write_bytes(b"demo image")
+
+            with patch(
+                "app.ui.product_images.PRODUCT_DEMO_IMAGE_DIRECTORY",
+                photo_directory,
+            ):
+                image_path = get_product_image_path(product)
+
+        self.assertEqual(image_path.name, "mouse-keyboard-set.jpg")
 
     def test_every_seeded_product_name_resolves_to_an_image_file(self) -> None:
         for product_name, *_ in PRODUCTS:
