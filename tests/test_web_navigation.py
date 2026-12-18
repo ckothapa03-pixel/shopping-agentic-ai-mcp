@@ -458,7 +458,10 @@ class ShoppingAccessNavigationTests(unittest.TestCase):
         self.assertEqual(featured_ids, {product["id"] for product in expected_featured})
 
         self.app.button(key="home-category-select-0").click().run()
+        self.assertEqual(self.app.session_state["category_nav"], categories[0])
         self.assertEqual(self.app.session_state["category_select"], categories[0])
+        self.assertEqual(self.app.session_state["catalog_page"], 1)
+        self.assertTrue(self.app.session_state["catalog_view"])
         self.assertIn(categories[0], [item.value for item in self.app.header])
         self.assertTrue(any("products" in item.value for item in self.app.markdown))
         category_product_ids = {

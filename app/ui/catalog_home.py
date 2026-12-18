@@ -77,7 +77,7 @@ def _render_home_categories(categories: list[str]) -> None:
         cards_per_row = 10 if len(categories) <= 10 else 5
         for row_start in range(0, len(categories), cards_per_row):
             row_categories = categories[row_start : row_start + cards_per_row]
-            columns = st.columns(cards_per_row, gap="small", vertical_alignment="center")
+            columns = st.columns(cards_per_row, gap="small", vertical_alignment="top")
             for index, (column, category) in enumerate(
                 zip(columns, row_categories), start=row_start
             ):
