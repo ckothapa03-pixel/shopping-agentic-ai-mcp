@@ -33,6 +33,8 @@ On first UI startup, missing `shopping.db` or `accounts.sqlite3` files are creat
 
 ## Image credits
 
+Demo catalog items are fictional; product images are illustrative.
+
 Demo product photos are generic stock photos from Pexels and Unsplash, used under their free licenses.
 
 ## Architecture

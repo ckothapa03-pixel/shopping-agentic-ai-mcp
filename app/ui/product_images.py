@@ -28,6 +28,13 @@ PRODUCT_IMAGES_BY_NAME: dict[str, str] = {
     "Samsung 500GB Portable SSD": "samsung-t7.jpg",
 }
 
+PRODUCT_DEMO_IMAGES_BY_KEYWORD = (
+    (("mouse",), ("keyboard",), "logitech-g502.png"),
+    (("portable", "ssd"), (), "samsung-t7.jpg"),
+    (("internal", "ssd"), (), "kingston-nvme-ssd.jpg"),
+    (("router",), ("mesh",), "tp-c1200.jpg"),
+)
+
 PRODUCT_TYPE_IMAGES_BY_KEYWORD = (
     (("mouse and keyboard set", "keyboard and mouse set"), "mouse-keyboard-set.svg"),
     (("headset",), "headset.svg"),
@@ -81,6 +88,20 @@ def _product_type_image_path(name: str) -> Path | None:
     )
 
 
+def _product_photo_image_path(name: str) -> Path | None:
+    words = set(re.findall(r"[a-z0-9]+", name.casefold()))
+    for required_keywords, excluded_keywords, filename in (
+        PRODUCT_DEMO_IMAGES_BY_KEYWORD
+    ):
+        if all(keyword in words for keyword in required_keywords) and not any(
+            keyword in words for keyword in excluded_keywords
+        ):
+            path = PRODUCT_IMAGE_DIRECTORY / filename
+            if path.is_file():
+                return path
+    return None
+
+
 def _product_demo_image_path(name: str) -> Path | None:
     return _product_image_path_for_name(
         name,
@@ -100,6 +121,10 @@ def get_product_image_path(product: dict) -> Path | None:
             return path
 
     name = str(product.get("name") or "")
+    product_photo = _product_photo_image_path(name)
+    if product_photo is not None:
+        return product_photo
+
     demo_image = _product_demo_image_path(name)
     if demo_image is not None:
         return demo_image
