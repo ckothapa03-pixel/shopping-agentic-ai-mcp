@@ -8,6 +8,7 @@ from app.ui.product_images import (
     PRODUCT_IMAGES_BY_ID,
     PRODUCT_IMAGES_BY_NAME,
     PRODUCT_IMAGE_DIRECTORY,
+    PRODUCT_CATALOG_IMAGE_DIRECTORY,
     PRODUCT_TYPE_IMAGE_DIRECTORY,
     get_product_image_path,
 )
@@ -81,59 +82,81 @@ class ProductImageFallbackTests(unittest.TestCase):
                 self.assertEqual(image_path, PRODUCT_IMAGE_DIRECTORY / filename)
                 self.assertTrue(image_path.is_file())
 
-    def test_demo_product_photo_precedes_type_svg_and_specific_match_wins(self) -> None:
-        product = {
-            "id": -1,
-            "name": "Wireless Mouse and Keyboard Set",
-            "category": "Mice & Keyboard",
-        }
-
+    def test_catalog_photos_resolve_for_each_seeded_product_id(self) -> None:
         with tempfile.TemporaryDirectory() as temp_directory:
-            photo_directory = Path(temp_directory)
-            for filename in (
-                "mouse-keyboard-set.jpg",
-                "mouse.jpg",
-                "keyboard.jpg",
-            ):
-                (photo_directory / filename).write_bytes(b"demo image")
-
+            catalog_directory = Path(temp_directory)
+            for product_id in range(1, len(PRODUCTS) + 1):
+                (catalog_directory / f"{product_id}.jpg").write_bytes(b"photo")
             with patch(
-                "app.ui.product_images.PRODUCT_DEMO_IMAGE_DIRECTORY",
-                photo_directory,
+                "app.ui.product_images.PRODUCT_CATALOG_IMAGE_DIRECTORY",
+                catalog_directory,
             ):
-                image_path = get_product_image_path(product)
+                for product_id, (product_name, *_details) in enumerate(
+                    PRODUCTS, start=1
+                ):
+                    with self.subTest(product_id=product_id):
+                        image_path = get_product_image_path(
+                            {
+                                "id": product_id,
+                                "name": product_name,
+                                "category": "Unmapped category",
+                            }
+                        )
+                        self.assertEqual(
+                            image_path,
+                            catalog_directory / f"{product_id}.jpg",
+                        )
 
-        self.assertEqual(image_path.name, "mouse-keyboard-set.jpg")
-
-    def test_seeded_demo_products_use_only_the_requested_real_photos(self) -> None:
-        expected_photos = {
-            "Wireless Gaming Mouse": "logitech-g502.png",
-            "Ergonomic Wireless Mouse": "logitech-g502.png",
-            "Portable 1TB SSD": "samsung-t7.jpg",
-            "Internal 1TB SSD": "kingston-nvme-ssd.jpg",
-            "Wi-Fi 6 Router": "tp-c1200.jpg",
-        }
-
-        self.assertEqual(len(PRODUCTS), 28)
-        for product_name, *_ in PRODUCTS:
-            with self.subTest(product=product_name):
-                image_path = get_product_image_path(
+    def test_existing_mappings_precede_catalog_photos(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_directory:
+            catalog_directory = Path(temp_directory)
+            (catalog_directory / "100.jpg").write_bytes(b"photo")
+            (catalog_directory / "1.jpg").write_bytes(b"photo")
+            with patch(
+                "app.ui.product_images.PRODUCT_CATALOG_IMAGE_DIRECTORY",
+                catalog_directory,
+            ):
+                id_mapped_image = get_product_image_path(
                     {
-                        "id": -1,
-                        "name": product_name,
-                        "category": "Unmapped category",
+                        "id": 100,
+                        "name": "Unmapped Product",
+                        "category": "Gaming",
                     }
                 )
-                if product_name in expected_photos:
-                    self.assertEqual(
-                        image_path,
-                        PRODUCT_IMAGE_DIRECTORY / expected_photos[product_name],
-                    )
-                else:
-                    self.assertEqual(image_path.parent, PRODUCT_TYPE_IMAGE_DIRECTORY)
-                    self.assertEqual(image_path.suffix, ".svg")
+                name_mapped_image = get_product_image_path(
+                    {
+                        "id": 1,
+                        "name": "Logitech RGB Gaming Mouse",
+                        "category": "Gaming",
+                    }
+                )
 
-    def test_every_seeded_product_name_resolves_to_an_image_file(self) -> None:
+        self.assertEqual(
+            id_mapped_image,
+            PRODUCT_IMAGE_DIRECTORY / PRODUCT_IMAGES_BY_ID[100],
+        )
+        self.assertEqual(
+            name_mapped_image,
+            PRODUCT_IMAGE_DIRECTORY
+            / PRODUCT_IMAGES_BY_NAME["Logitech RGB Gaming Mouse"],
+        )
+
+    def test_missing_catalog_photo_uses_existing_illustration(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_directory, patch(
+            "app.ui.product_images.PRODUCT_CATALOG_IMAGE_DIRECTORY",
+            Path(temp_directory),
+        ):
+            image_path = get_product_image_path(
+                {
+                    "id": 4,
+                    "name": "Wireless Gaming Mouse",
+                    "category": "Gaming",
+                }
+            )
+
+        self.assertEqual(image_path, PRODUCT_TYPE_IMAGE_DIRECTORY / "mouse.svg")
+
+    def test_all_seeded_product_names_resolve_to_an_image_file(self) -> None:
         for product_name, *_ in PRODUCTS:
             with self.subTest(product=product_name):
                 image_path = get_product_image_path(
@@ -146,7 +169,7 @@ class ProductImageFallbackTests(unittest.TestCase):
                 self.assertIsNotNone(image_path)
                 self.assertTrue(image_path.is_file())
 
-    def test_keyboard_and_mouse_products_get_appropriate_images(self) -> None:
+    def test_keyboard_and_mouse_products_use_illustrations_without_catalog_ids(self) -> None:
         keyboard_image = get_product_image_path(
             {
                 "id": -1,
@@ -163,4 +186,4 @@ class ProductImageFallbackTests(unittest.TestCase):
         )
 
         self.assertEqual(keyboard_image.name, "keyboard.svg")
-        self.assertEqual(mouse_image.name, "logitech-g502.png")
+        self.assertEqual(mouse_image.name, "mouse.svg")

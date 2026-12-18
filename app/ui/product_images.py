@@ -6,7 +6,7 @@ from app.ui.category_images import get_category_image_path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PRODUCT_IMAGE_DIRECTORY = PROJECT_ROOT / "assets" / "images" / "products"
-PRODUCT_DEMO_IMAGE_DIRECTORY = PRODUCT_IMAGE_DIRECTORY / "demo"
+PRODUCT_CATALOG_IMAGE_DIRECTORY = PRODUCT_IMAGE_DIRECTORY / "catalog"
 PRODUCT_TYPE_IMAGE_DIRECTORY = PRODUCT_IMAGE_DIRECTORY / "types"
 
 
@@ -27,13 +27,6 @@ PRODUCT_IMAGES_BY_NAME: dict[str, str] = {
     "Samsung Galaxy Buds True Wireless Earbuds": "samsung-buds.png",
     "Samsung 500GB Portable SSD": "samsung-t7.jpg",
 }
-
-PRODUCT_DEMO_IMAGES_BY_KEYWORD = (
-    (("mouse",), ("keyboard",), "logitech-g502.png"),
-    (("portable", "ssd"), (), "samsung-t7.jpg"),
-    (("internal", "ssd"), (), "kingston-nvme-ssd.jpg"),
-    (("router",), ("mesh",), "tp-c1200.jpg"),
-)
 
 PRODUCT_TYPE_IMAGES_BY_KEYWORD = (
     (("mouse and keyboard set", "keyboard and mouse set"), "mouse-keyboard-set.svg"),
@@ -88,28 +81,6 @@ def _product_type_image_path(name: str) -> Path | None:
     )
 
 
-def _product_photo_image_path(name: str) -> Path | None:
-    words = set(re.findall(r"[a-z0-9]+", name.casefold()))
-    for required_keywords, excluded_keywords, filename in (
-        PRODUCT_DEMO_IMAGES_BY_KEYWORD
-    ):
-        if all(keyword in words for keyword in required_keywords) and not any(
-            keyword in words for keyword in excluded_keywords
-        ):
-            path = PRODUCT_IMAGE_DIRECTORY / filename
-            if path.is_file():
-                return path
-    return None
-
-
-def _product_demo_image_path(name: str) -> Path | None:
-    return _product_image_path_for_name(
-        name,
-        PRODUCT_DEMO_IMAGE_DIRECTORY,
-        "jpg",
-    )
-
-
 def get_product_image_path(product: dict) -> Path | None:
     product_id = product.get("id")
     filename = PRODUCT_IMAGES_BY_ID.get(product_id)
@@ -121,13 +92,10 @@ def get_product_image_path(product: dict) -> Path | None:
             return path
 
     name = str(product.get("name") or "")
-    product_photo = _product_photo_image_path(name)
-    if product_photo is not None:
-        return product_photo
-
-    demo_image = _product_demo_image_path(name)
-    if demo_image is not None:
-        return demo_image
+    if isinstance(product_id, int) and not isinstance(product_id, bool):
+        catalog_image = PRODUCT_CATALOG_IMAGE_DIRECTORY / f"{product_id}.jpg"
+        if catalog_image.is_file():
+            return catalog_image
 
     type_image = _product_type_image_path(name)
     if type_image is not None:
