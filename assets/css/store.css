@@ -797,4 +797,23 @@
         bottom: 12px;
     }
 }
+[class*="st-key-home-category-card-"] > [data-testid="stElementContainer"] {
+    width: 100% !important;
+}
+[class*="st-key-home-category-card-"] > [data-testid="stElementContainer"]:has([data-testid="stImage"], [data-testid="stImageContainer"]) {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+[class*="st-key-home-category-card-"] > [data-testid="stElementContainer"]:has([data-testid="stImage"], [data-testid="stImageContainer"]) > [data-testid="stFullScreenFrame"] {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+[class*="st-key-home-category-card-"] [data-testid="stImage"],
+[class*="st-key-home-category-card-"] [data-testid="stImageContainer"] {
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
+}
 </style>
