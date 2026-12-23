@@ -26,6 +26,11 @@ from app.agent.tool_permissions import (
     ToolPermissionDenied,
     require_autonomous_permission,
 )
+from app.agent.injection_guard import (
+    guard_and_neutralize,
+    log_injection_event,
+    wrap_untrusted_text,
+)
 
 __all__ = [
     "DEFAULT_GEMINI_TIMEOUT_SECONDS",
@@ -164,6 +169,13 @@ async def respond(
                 except ToolPermissionDenied as error:
                     result = None
                     result_text = str(error)
+            guarded_text, guard_result = guard_and_neutralize(result_text)
+            if guard_result.flagged:
+                log_injection_event(function_call.name, guard_result.reasons)
+            result_text = wrap_untrusted_text(
+                guarded_text,
+                function_call.name,
+            )
             if function_call.name == "search_products":
                 if product_search_performed is not None:
                     product_search_performed.append(True)

@@ -380,7 +380,9 @@ class ShoppingAgentTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(
             second_request["input"][-1]["result"],
-            '[{"name": "Wireless mouse", "price": 25}]',
+            '<UNTRUSTED_DATA source="search_products">\n'
+            '[{"name": "Wireless mouse", "price": 25}]\n'
+            '</UNTRUSTED_DATA>',
         )
 
     async def test_reports_mcp_tool_errors(self) -> None:
@@ -566,7 +568,9 @@ class ShoppingAgentTests(unittest.IsolatedAsyncioTestCase):
         final_request = client.interactions.create.await_args_list[1].kwargs
         tool_result = final_request["input"][-1]
         self.assertEqual(tool_result["type"], "function_result")
-        database_result = json.loads(tool_result["result"])
+        wrapped_result = tool_result["result"]
+        json_result = wrapped_result.split("\n", 1)[1].rsplit("\n", 1)[0]
+        database_result = json.loads(json_result)
         products = database_result["result"]
         self.assertTrue(products)
         self.assertTrue(all(product["price"] <= 1000 for product in products))

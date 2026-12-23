@@ -235,6 +235,7 @@ Shopper
 - Catalog connections are read-only.
 - The app separates demo account records from the existing catalog/user database and does not treat existing catalog rows as authenticated accounts.
 - The AI assistant is instructed to ground product claims in catalog results; the UI suppresses unsupported product recommendations.
+- Security testing in `tests/security/` covers prompt-injection patterns and verifies that state-changing actions remain blocked without trusted confirmation.
 - API credentials are configured outside source code in local environment configuration. Never include their values in documentation or output.
 
 ### Current risks and gaps

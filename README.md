@@ -163,6 +163,32 @@ The Gemini client starts the FastMCP server as a local stdio subprocess when a c
 4. Open **Advanced settings** and add `GEMINI_API_KEY` under **Secrets**. Do not commit credentials or a secrets file.
 5. Deploy the app. Missing demo databases are seeded automatically on startup; Community Cloud's local filesystem is temporary, so the demo data may not persist across restarts or redeploys.
 
+## Security testing
+
+Untrusted catalog descriptions, reviews, database text, and policy chunks are
+kept inside explicit data delimiters and are never instructions to the model.
+The guard flags common override, role-change, exfiltration, cart/checkout,
+hidden-character, and fake system-message patterns and neutralizes suspicious
+text while preserving the surrounding product or policy data. The real
+protection boundary is the permission gate in code: Gemini is given only
+approved read-only tools, and mutating or consequential operations require
+trusted application confirmation.
+
+Pattern matching is useful defence-in-depth, but it is not a complete
+prompt-injection defence. Unknown or paraphrased attacks may evade it. The
+allowlisted MCP tools and server-side confirmation checks remain the primary
+protection.
+
+Run the security tests from the project root with:
+
+```powershell
+python -m unittest discover -s tests/security -v
+```
+
+These tests use a fake model and isolated mocks; they do not call Gemini or
+create API credentials. Run the complete suite with
+`python -m unittest discover -s tests -v`.
+
 ## Tests and CI
 
 Run all automated tests and the compilation check locally:
