@@ -14,10 +14,13 @@ def digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 def credential_version(row) -> str:
-    return hashlib.sha256(bytes(row["password_salt"]) + bytes(row["password_hash"])).hexdigest()
+    # Registration, password change and reset each generate a new random salt.
+    # Use that public, per-credential identifier, not a hash of credential data.
+    # The prefix intentionally invalidates sessions/codes from the older scheme.
+    return "salt-v1:" + bytes(row["password_salt"]).hex()
 
 def credential_row(conn, email):
-    return conn.execute("SELECT password_salt,password_hash FROM accounts WHERE email=?", (email,)).fetchone()
+    return conn.execute("SELECT password_salt FROM accounts WHERE email=?", (email,)).fetchone()
 
 def rate_limit(scope: str, maximum: int, duration: int = 600) -> None:
     now = int(time.time())

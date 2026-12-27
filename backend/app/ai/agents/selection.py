@@ -4,7 +4,15 @@ import math
 import re
 
 MAX_CARDS = 5
-MAX_BUDGET = re.compile(r"(?:\b(?:under|below|up to|less than|maximum|max|budget(?: of| is)?|within)\s*[:=]?\s*(?:₹|rs\.?\s*|inr\s*)?|(?:₹|rs\.?\s*|inr\s*))([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k\b)?", re.I)
+# Budget text is whitespace-normalized before matching. Optional spaces are
+# bounded, so a run of input whitespace cannot cause quadratic backtracking.
+_CURRENCY = r"(?:₹ ?|rs\.? ?|inr ?)"
+_AMOUNT = r"([0-9][0-9,]*(?:\.[0-9]+)?) ?(k\b)?"
+MAX_BUDGET = re.compile(
+    r"(?:\b(?:under|below|up to|less than|maximum|max|budget(?: of| is)?|within) ?[:=]? ?"
+    + _CURRENCY + r"?|" + _CURRENCY + r")" + _AMOUNT, re.I
+)
+BARE_BUDGET = re.compile(_AMOUNT, re.I)
 STOP = set("i me my we you a an the to for of in at on is are am want need looking look find show give suggest recommend best good top some any product products items stuff something options please would like with under below up less than maximum max budget within rs inr rupees cheap affordable price prices compare which what how much about more other ones one it them those these available stock only quality buy purchase can could tell do have".split())
 ALIASES = {"mice":"mouse","mouse":"mouse","headphones":"headphone","earphones":"earphone","earbuds":"earbud","routers":"router","keyboards":"keyboard","laptops":"laptop","chargers":"charger","monitors":"monitor","speakers":"speaker","cables":"cable","watches":"watch","smartwatches":"smartwatch","cookware":"kitchen","cooking":"kitchen","kitchens":"kitchen"}
 # Distinct explicit product/topic nouns; all requested nouns matter unless comparison asks for alternatives.
@@ -24,7 +32,8 @@ def prior_user_text(history):
 
 def budget_of(message,history=()):
     for source in [message,*prior_user_text(history)]:
-        match=MAX_BUDGET.search(source) or re.fullmatch(r"\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k)?\s*",source,re.I)
+        source = " ".join(source.split())
+        match = MAX_BUDGET.search(source) or BARE_BUDGET.fullmatch(source)
         if match:
             try:
                 result=float(match.group(1).replace(",",""))*(1000 if match.group(2) else 1)

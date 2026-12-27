@@ -1,4 +1,11 @@
 # Changelog
+## 0.4.1
+- Normalize chatbot budget whitespace and bound regex whitespace matches to prevent
+  excessive backtracking.
+- Use the per-password random salt as a non-secret credential version instead of
+  rehashing password material; password hashing remains PBKDF2-HMAC-SHA256.
+  Existing sessions and pending email verification/login codes must be renewed.
+- Add regression coverage for whitespace-heavy budgets and credential rotation.
 ## 0.4.0
 - Public-clone setup can generate a synthetic catalog locally without uploading private data.
 - Domain-oriented source folders and separated API routers; removed unused legacy CLI.

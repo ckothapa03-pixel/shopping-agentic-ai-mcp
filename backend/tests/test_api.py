@@ -125,6 +125,21 @@ class CommerceAPI(unittest.TestCase):
         self.assertEqual(self.a.post("/api/v1/auth/password/reset/confirm",json={"email":self.email,"otp_code":otp,"new_password":new}).status_code,400)
         self.assertEqual(self.a.post("/api/v1/auth/login",json={"email":self.email,"password":new}).status_code,200)
 
+    def test_password_change_revokes_other_sessions_and_rotates_version(self):
+        self.sign_in(self.a,self.email)
+        self.assertEqual(self.b.post("/api/v1/auth/login",json={"email":self.email,"password":PASSWORD}).status_code,200)
+        with closing(sqlite3.connect(self.accounts)) as conn:
+            before=conn.execute("SELECT password_salt FROM accounts WHERE email=?",(self.email,)).fetchone()[0]
+            version=conn.execute("SELECT credential_version FROM v2_sessions WHERE email=?",(self.email,)).fetchone()[0]
+            self.assertEqual(version,"salt-v1:"+before.hex())
+        new="New-password-234!"
+        response=self.a.post("/api/v1/account/password",json={"current_password":PASSWORD,"new_password":new})
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(self.b.get("/api/v1/account").status_code,401)
+        with closing(sqlite3.connect(self.accounts)) as conn:
+            after=conn.execute("SELECT password_salt FROM accounts WHERE email=?",(self.email,)).fetchone()[0]
+            self.assertNotEqual(before,after)
+        self.assertEqual(self.b.post("/api/v1/auth/login",json={"email":self.email,"password":new}).status_code,200)
     def test_profile_wishlist_and_validation(self):
         self.sign_in(self.a,self.email)
         self.assertEqual(self.a.patch("/api/v1/account",json={"full_name":"New Name"}).status_code,200)

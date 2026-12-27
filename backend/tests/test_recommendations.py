@@ -31,6 +31,18 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("mouse",focus_of("under 1500",history))
         self.assertEqual(budget_of("find mouse under 2k"),2000)
         self.assertEqual(budget_of("show cheaper",history),2000)
+    def test_whitespace_budget_parser(self):
+        for text, expected in (
+            ("mouse under" + " " * 100_000, None),
+            ("mouse under" + " " * 100_000 + "₹ 2,000", 2000),
+            ("budget of:\t INR\n1.5 k", 1500),
+            ("below Rs. 999.50", 999.5),
+            ("  2k  ", 2000),
+            ("₹ 2000", 2000),
+            ("up to 2000", 2000),
+        ):
+            with self.subTest(expected=expected, length=len(text)):
+                self.assertEqual(budget_of(text), expected)
     def test_malformed_does_not_emit_cards_or_raw_dump(self):
         text,rows=select("Catalog results from shopping.db: ...",{10:mouse},{"mouse"},2000,True)
         self.assertEqual(rows,[]);self.assertNotIn("shopping.db",text)
