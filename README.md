@@ -3,11 +3,18 @@
 Angular storefront, FastAPI commerce API, SQLite local development copies, Gemini
 and MCP tools, and policy RAG. Includes verified-buyer product reviews with rating/sort filters and active coupon discovery. The original Streamlit installation remains separate.
 
-## Quick start from a fresh clone (Windows)
+## Features
 
-The public repository contains source code and an optional synthetic catalog
-initializer, not real customer databases. Prices, stock and ratings in that
-demo are illustrative; it also includes two synthetic reviews and one synthetic coupon. Product images are optional. To try the application:
+- Catalog search, filters, product comparison and recommendations.
+- Cart, wishlist, address management, coupons, checkout (cash on delivery), and order history.
+- Registration, password login, email OTP, password reset and authenticated account operations.
+- Gemini shopping assistant with MCP catalog tools, bounded policy retrieval and product-specific recommendation cards.
+- Product reviews, verified-buyer review submission and editing, and responsive Angular pages.
+
+## Quick start (Windows)
+
+A fresh clone contains source code, not real customer data. Its optional demo catalog
+uses synthetic products, reviews and coupons. Run these commands **only for a fresh clone**:
 
 ```powershell
 python -m venv .venv
@@ -18,33 +25,16 @@ npm ci
 cd ..
 ```
 
-Run the two launch commands below from your cloned repository directory (use its
-actual path). Guest browsing and password sign-in work without external service
-credentials; configure your own optional Gemini and SMTP settings locally.
-Never run demo setup on an existing installation. It refuses to overwrite data.
+For an already initialized Shopwise installation, skip the above setup. Start both services:
 
-## Development launch (Windows)
-After initial setup, run both services in one PowerShell terminal:
 ```powershell
-cd "$HOME\Downloads\Shopwise-V2"
 & ".\.venv\Scripts\python.exe" tools\start_local.py
 ```
-The launcher checks for occupied ports, waits for backend readiness before starting Angular,
-and stops both servers on Ctrl+C. Alternatively use two separate terminals. For an existing local V2 installation the path is shown below; fresh clones must substitute their own cloned folder:
 
-```powershell
-cd "$HOME\Downloads\Shopwise-V2"
-& ".\.venv\Scripts\python.exe" tools\run_local.py
-```
-
-```powershell
-cd "$HOME\Downloads\Shopwise-V2\frontend"
-npm start
-```
-
-Open http://127.0.0.1:4200/; readiness is http://127.0.0.1:8000/ready.
-Do not rerun setup on an existing installation. New installations can use
-tools/setup_local.py --source with an original Shopwise folder containing both databases.
+Open http://127.0.0.1:4200/ and stop both services with Ctrl+C. The launcher checks
+ports and waits for the backend before starting the frontend. Existing data is
+never overwritten by setup. See [local configuration](deploy/README.md) and
+[demo walkthrough](docs/DEMO.md).
 
 ## Architecture
 
@@ -86,7 +76,7 @@ Local data, environment files, virtual environments, generated bundles, caches
 and backups are excluded from Git. Order placement and private account actions
 require ordinary UI confirmation; the model cannot invoke those operations.
 This is a locally runnable portfolio project, not a hosted commerce service.
-See docs/ARCHITECTURE.md, docs/OPERATIONS.md and deploy/README.md.
+See [architecture](docs/ARCHITECTURE.md), [operations](docs/OPERATIONS.md) and [local configuration](deploy/README.md).
 
 ### Restore product pictures from your original project
 Use `python tools/import_media.py --source "<original project folder>"` to restore existing user-owned images. Exact photos and labeled illustrations are distinct; unavailable images remain labeled.

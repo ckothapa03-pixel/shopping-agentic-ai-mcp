@@ -1,5 +1,11 @@
 # Changelog
 
+## Final storefront polish
+- Keep assistant state when closing/reopening, show submitted questions immediately, preserve retry drafts and scope scrolling to the assistant.
+- Match chat cart quantity controls to the rest of the storefront.
+- Add a practical local demonstration guide and accurate one-command setup.
+
+
 ## Portfolio workflow improvements
 - Keep Angular, FastAPI, SQLite and local deployment configuration; remove optional container infrastructure.
 - Add verified-buyer review creation and editing, synchronized product ratings, and recovery of original product photos with clearly labeled illustrations.

@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -20,6 +20,7 @@ interface ChatResponse {
   selector: 'sw-chat',
   imports: [FormsModule, RouterLink, CurrencyPipe, Photo],
   templateUrl: './chat.html',
+  host: { '(document:keydown.escape)': 'close()' },
 })
 export class Chat {
   api = inject(Api);
@@ -30,6 +31,11 @@ export class Chat {
   sending = signal(false);
   error = signal('');
   messages = signal<Message[]>([]);
+  pendingMessage = signal('');
+  private conversation = viewChild<ElementRef<HTMLElement>>('conversation');
+  private launcher = viewChild<ElementRef<HTMLElement>>('launcher');
+  private panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private initialized = false;
   draft = '';
   suggestions = [
     'Best headphones under ₹2,000',
@@ -38,24 +44,45 @@ export class Chat {
   ];
   private generation = 0;
   constructor() {
+    // Reset the private conversation only on a session change, not on hide/show.
     effect(() => {
-      const opened = this.open();
       const ready = this.store.authReady();
       this.store.account()?.user_id;
       untracked(() => {
         ++this.generation;
+        this.initialized = false;
         this.messages.set([]);
         this.available.set(false);
+        this.loading.set(false);
         this.sending.set(false);
+        this.pendingMessage.set('');
+        this.error.set('');
         this.draft = '';
-        if (opened && ready) void this.reload();
+        if (this.open() && ready) void this.reload();
       });
     });
   }
   toggle() {
     this.open.update((x) => !x);
+    if (this.open()) {
+      requestAnimationFrame(() => this.panel()?.nativeElement.focus({preventScroll:true}));
+      if (this.store.authReady() && !this.initialized && !this.loading() && !this.sending()) {
+        void this.reload();
+      } else {
+        this.scroll();
+      }
+    } else {
+      requestAnimationFrame(() => this.launcher()?.nativeElement.focus({preventScroll:true}));
+    }
+  }
+  close() {
+    if (this.open()) this.toggle();
+  }
+  quantity(id: number) {
+    return this.store.cart().find(line => line.product_id === id)?.quantity ?? 0;
   }
   async reload() {
+    if (this.sending() || this.loading()) return;
     const g = ++this.generation;
     this.loading.set(true);
     this.error.set('');
@@ -66,6 +93,7 @@ export class Chat {
       }>('/chat/status');
       const h = await this.api.get<ChatResponse>('/chat');
       if (g !== this.generation) return;
+      this.initialized = true;
       this.available.set(s.available);
       this.messages.set(h.messages);
       if (!s.available) this.error.set(s.message);
@@ -85,7 +113,10 @@ export class Chat {
       return;
     const g = this.generation;
     this.sending.set(true);
+    this.pendingMessage.set(message);
+    this.draft = '';
     this.error.set('');
+    this.scroll();
     try {
       const h = await this.api.request<ChatResponse>('POST', '/chat/message', {
         message,
@@ -96,9 +127,15 @@ export class Chat {
         this.scroll();
       }
     } catch (e) {
-      if (g === this.generation) this.error.set(errorMessage(e));
+      if (g === this.generation) {
+        this.error.set(errorMessage(e));
+        this.draft = message;
+      }
     } finally {
-      if (g === this.generation) this.sending.set(false);
+      if (g === this.generation) {
+        this.pendingMessage.set('');
+        this.sending.set(false);
+      }
     }
   }
   async clear() {
@@ -124,12 +161,15 @@ export class Chat {
   }
   private scroll() {
     requestAnimationFrame(() => {
-      const c = document.querySelector('.assistant-conversation');
-      if (c) {
-        const turns = c.querySelectorAll('.assistant-message');
-        const last = turns.item(turns.length - 1) as HTMLElement | null;
-        if (last) last.scrollIntoView({ block: 'start', behavior: 'instant' });
-        else c.scrollTop = 0;
+      const c = this.conversation()?.nativeElement;
+      if (!c) return;
+      const turns = c.querySelectorAll<HTMLElement>('.assistant-message');
+      const last = turns.item(turns.length - 1);
+      if (last) {
+        // Scroll only the conversation, never the catalog underneath.
+        c.scrollTop += last.getBoundingClientRect().top - c.getBoundingClientRect().top - 8;
+      } else {
+        c.scrollTop = 0;
       }
     });
   }

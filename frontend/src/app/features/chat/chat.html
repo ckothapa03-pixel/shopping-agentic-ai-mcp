@@ -1,4 +1,5 @@
 <button
+  #launcher
   class="assistant-launch"
   aria-label="Shopping assistant"
   [attr.aria-expanded]="open()"
@@ -8,7 +9,7 @@
   ><span>Shopping assistant</span>
 </button>
 @if (open()) {
-  <section class="assistant-panel" aria-label="Shopping assistant">
+  <section #panel tabindex="-1" class="assistant-panel" aria-label="Shopping assistant">
     <header class="assistant-header">
       <div class="assistant-icon" aria-hidden="true">✦</div>
       <div>
@@ -32,8 +33,7 @@
             ? "AI configured"
             : loading()
               ? "Connecting…"
-              : "AI
-      unavailable"
+              : "AI unavailable"
         }}</span
       ><button
         type="button"
@@ -44,7 +44,7 @@
         Clear chat
       </button>
     </div>
-    <div class="assistant-conversation" aria-live="polite">
+    <div #conversation class="assistant-conversation" aria-live="polite">
       @if (loading()) {
         <p class="muted">Loading conversation…</p>
       } @else {
@@ -101,19 +101,21 @@
                     {{
                       p.stock
                         ? "In stock"
-                        : "Out of
-            stock"
+                        : "Out of stock"
                     }}</small
                   >
                   <div class="assistant-card-actions">
-                    <button
-                      class="btn primary"
-                      type="button"
-                      [disabled]="!p.stock || store.busy()"
-                      (click)="store.add(p)"
-                    >
-                      {{ p.stock ? "Add to cart" : "Out of stock" }}
-                    </button>
+                    @if (quantity(p.id) > 0) {
+                      <div class="quantity" aria-label="Cart quantity">
+                        <button type="button" (click)="store.quantity(p.id, quantity(p.id)-1)" [disabled]="store.busy()" aria-label="Decrease quantity">−</button>
+                        <span>{{ quantity(p.id) }}</span>
+                        <button type="button" (click)="store.quantity(p.id, quantity(p.id)+1)" [disabled]="store.busy() || quantity(p.id) >= p.stock" aria-label="Increase quantity">+</button>
+                      </div>
+                    } @else {
+                      <button class="btn primary" type="button" [disabled]="!p.stock || store.busy()" (click)="store.add(p)">
+                        {{ p.stock ? "Add to cart" : "Out of stock" }}
+                      </button>
+                    }
                     <button
                       class="btn"
                       type="button"
@@ -142,11 +144,16 @@
                 @if (p.description) {
                   <p>{{ p.description }}</p>
                 }
-                <strong>Why this product?</strong>
-                <p>{{ p.reason }}</p>
+                @if (p.reason && p.reason !== p.description) {
+                  <strong>Why this product?</strong>
+                  <p>{{ p.reason }}</p>
+                }
               </div>
             </article>
           }
+        }
+        @if (pendingMessage()) {
+          <div class="assistant-message my-message"><small>You</small><div class="assistant-text">{{ pendingMessage() }}</div></div>
         }
         @if (sending()) {
           <p class="assistant-thinking" role="status">Checking the catalog…</p>
@@ -176,7 +183,7 @@
           type="submit"
           [disabled]="!draft.trim() || !available() || sending() || loading()"
         >
-          Send
+          {{ sending() ? "Sending…" : "Send" }}
         </button>
       </form>
       <small
