@@ -1,0 +1,10 @@
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { LOCALE_ID } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeIn from '@angular/common/locales/en-IN';
+import { App } from './app/app';
+import { routes } from './app/routes';
+registerLocaleData(localeIn);
+bootstrapApplication(App,{providers:[provideHttpClient(),provideRouter(routes,withInMemoryScrolling({scrollPositionRestoration:'top',anchorScrolling:'enabled'})),{provide:LOCALE_ID,useValue:'en-IN'}]}).catch(console.error);

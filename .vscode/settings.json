@@ -1,0 +1,25 @@
+{
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/node_modules": true,
+    "**/.angular": true,
+    "**/dist": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/.pytest_cache": true,
+    "**/milestone03-backups": true,
+    "**/frontend-retail-backups": true,
+    "**/.shopwise-test-*": true,
+    "**/.milestone03-*": true,
+    "**/.milestone04-*": true
+  },
+  "search.exclude": {
+    "**/data": true,
+    "**/public/media": true,
+    "**/docs/archive": true,
+    "**/milestone03-backups": true,
+    "**/frontend-retail-backups": true
+  },
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe"
+}

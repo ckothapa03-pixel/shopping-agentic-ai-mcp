@@ -1,30 +1,26 @@
-# Environment variables and secrets
 .env
 .env.*
 !.env.example
-!.env.*.example
-.streamlit/secrets.toml
-
-# Python virtual environments
-venv/
 .venv/
-
-# Python cache
 __pycache__/
 *.py[cod]
-
-# Local database containing shopping records
-shopping.db
-accounts.sqlite3
-*.sqlite3
+data/
 *.db
+*.sqlite3
+*.db-*
+*.sqlite3-*
 .shopwise-test-*
 
-# Generated test output
-test-results.txt
-
-# Editor and operating system files
-.vscode/
-.DS_Store
-Thumbs.db
-incoming/
+# Private local upgrade backups and database staging copies.
+milestone03-backups/
+frontend-retail-backups/
+.milestone03-*/
+.config-*/
+.milestone04-*/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+playwright-report/
+test-results/
+.data-staging-*/
