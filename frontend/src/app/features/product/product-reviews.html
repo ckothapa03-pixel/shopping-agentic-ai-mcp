@@ -1,0 +1,73 @@
+<section class="section-block panel form-panel">
+  <div class="section-head"><h2>Customer reviews</h2></div>
+  <div class="review-filters">
+    <label for="review-rating"
+      >Rating
+      <select
+        id="review-rating"
+        aria-label="Rating"
+        [(ngModel)]="rating"
+        (ngModelChange)="refresh()"
+      >
+        <option value="">All ratings</option>
+        @for (n of [5, 4, 3, 2, 1]; track n) {
+          <option [value]="n">{{ n }} stars</option>
+        }
+      </select>
+    </label>
+    <label for="review-sort"
+      >Sort by
+      <select
+        id="review-sort"
+        aria-label="Sort by"
+        [(ngModel)]="sort"
+        (ngModelChange)="refresh()"
+      >
+        <option value="newest">Most recent</option>
+        <option value="highest">Highest rating</option>
+        <option value="lowest">Lowest rating</option>
+      </select>
+    </label>
+  </div>
+  @if (loading()) {
+    <p role="status">Loading reviews…</p>
+  } @else if (error()) {
+    <p class="inline-error" role="alert">{{ error() }}</p>
+    <button class="btn" (click)="refresh()">Retry</button>
+  } @else {
+    @for (review of items(); track review.id) {
+      <article class="customer-review">
+        <p class="rating">★ {{ review.rating }}/5</p>
+        @if (review.title) {
+          <h3>{{ review.title }}</h3>
+        }
+        @if (review.body) {
+          <p>{{ review.body }}</p>
+        }
+        @if (review.created_at) {
+          <small class="muted">{{ review.created_at }}</small>
+        }
+      </article>
+    } @empty {
+      <p class="muted">No reviews match this selection.</p>
+    }
+    @if (total() > limit) {
+      <div class="review-pagination">
+        <button class="btn" [disabled]="offset() === 0" (click)="page(-1)">
+          Previous
+        </button>
+        <span
+          >{{ offset() + 1 }}–{{ offset() + items().length }} of
+          {{ total() }}</span
+        >
+        <button
+          class="btn"
+          [disabled]="offset() + limit >= total()"
+          (click)="page(1)"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</section>

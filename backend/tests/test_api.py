@@ -1,6 +1,5 @@
 """API integration tests against isolated, disposable SQLite fixtures."""
 from contextlib import ExitStack, closing
-from pathlib import Path
 import os
 import sqlite3
 import unittest

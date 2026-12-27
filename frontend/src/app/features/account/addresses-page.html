@@ -1,0 +1,89 @@
+<div class="breadcrumb">
+  <a routerLink="/account">My account</a> / Addresses
+</div>
+<div class="section-head">
+  <h1>Delivery addresses</h1>
+  <button class="btn primary" (click)="newAddress()">Add address</button>
+</div>
+@if (error()) {
+  <p class="inline-error" role="alert">
+    {{ error() }}
+    <button class="link-button" (click)="load()">Try again</button>
+  </p>
+}
+@if (loading()) {
+  <p role="status">Loading addresses…</p>
+}
+<div class="address-grid">
+  @for (a of items(); track a.id) {
+    <article class="panel address-card">
+      <div class="section-head">
+        <h3>{{ a.label }}</h3>
+        @if (a.is_default) {
+          <span class="small-tag">Default</span>
+        }
+      </div>
+      <p>{{ a.line1 }}<br />{{ a.city }}, {{ a.state }} {{ a.pincode }}</p>
+      <div class="head-actions">
+        <button class="btn" (click)="edit(a)">Edit</button
+        ><button class="btn danger" (click)="remove(a)" [disabled]="busy()">
+          Delete
+        </button>
+      </div>
+    </article>
+  } @empty {
+    @if (!loading() && !error()) {
+      <p class="muted">No delivery addresses saved yet.</p>
+    }
+  }
+</div>
+@if (editing()) {
+  <section class="panel form-panel section-block">
+    <div class="section-head">
+      <h2>{{ editingId() ? "Edit address" : "New address" }}</h2>
+      <button class="link-button" (click)="editing.set(false)">Close</button>
+    </div>
+    <form (ngSubmit)="save()">
+      <label
+        >Address label<input
+          name="label"
+          required
+          maxlength="80"
+          [(ngModel)]="draft.label" /></label
+      ><label
+        >Street address<input
+          name="line1"
+          required
+          maxlength="250"
+          autocomplete="street-address"
+          [(ngModel)]="draft.line1"
+      /></label>
+      <div class="form-row">
+        <label
+          >City<input name="city" required [(ngModel)]="draft.city" /></label
+        ><label
+          >State<input name="state" required [(ngModel)]="draft.state"
+        /></label>
+      </div>
+      <label
+        >Pincode<input
+          name="pincode"
+          inputmode="numeric"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          required
+          [(ngModel)]="draft.pincode" /></label
+      ><label class="check"
+        ><input
+          type="checkbox"
+          name="is_default"
+          [(ngModel)]="draft.is_default"
+        />
+        Make default address</label
+      ><button class="btn primary" type="submit" [disabled]="busy()">
+        Save address
+      </button>
+    </form>
+  </section>
+}
+<a class="inline-link" routerLink="/checkout">Return to checkout →</a>

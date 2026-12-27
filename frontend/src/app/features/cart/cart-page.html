@@ -1,0 +1,138 @@
+<div class="breadcrumb"><a routerLink="/">Home</a> / Cart</div>
+<div class="section-head">
+  <h1>
+    Shopping cart <small>({{ store.cartCount() }})</small>
+  </h1>
+  @if (store.cart().length) {
+    <button class="link-button" (click)="clear()" [disabled]="store.busy()">
+      Clear cart
+    </button>
+  }
+</div>
+@if (!store.authReady()) {
+  <p role="status">Loading cart…</p>
+} @else if (!store.account()) {
+  <p class="guest-note">
+    Your guest cart is saved in this browser tab.
+    <a routerLink="/login" [queryParams]="{ next: '/cart' }">Sign in</a> to
+    merge it and check out.
+  </p>
+}
+@if (store.pendingMerge()) {
+  <div class="inline-error">
+    Guest selections are waiting to merge.
+    <button
+      class="link-button"
+      (click)="store.retryMerge()"
+      [disabled]="store.busy()"
+    >
+      Retry merge
+    </button>
+    <button
+      class="link-button"
+      (click)="store.discardPending()"
+      [disabled]="store.busy()"
+    >
+      Discard guest selections
+    </button>
+  </div>
+}
+@if (!store.cart().length) {
+  <div class="empty">
+    <h2>Your cart is empty</h2>
+    <p>Find something you like and add it to your cart.</p>
+    <a routerLink="/catalog" class="btn primary">Browse products</a>
+  </div>
+} @else {
+  <div class="two-column">
+    <section class="panel cart-list">
+      @for (line of store.cart(); track line.product_id) {
+        <article class="cart-line">
+          @if (line.product; as p) {
+            <a class="cart-photo" [routerLink]="['/product', p.id]"
+              ><sw-photo [product]="p"
+            /></a>
+            <div class="cart-info">
+              <small>{{ p.brand }}</small
+              ><a [routerLink]="['/product', p.id]"
+                ><h3>{{ p.name }}</h3></a
+              ><span class="muted"
+                >{{ p.price | currency: "INR" : "symbol" : "1.0-2" }} each</span
+              >
+              @if (p.stock < line.quantity) {
+                <p class="inline-error">Only {{ p.stock }} available</p>
+              }
+              <button
+                class="link-button"
+                (click)="store.quantity(p.id, 0)"
+                [disabled]="store.busy()"
+              >
+                Remove
+              </button>
+            </div>
+            <div class="cart-controls">
+              <div class="quantity">
+                <button
+                  aria-label="Decrease quantity"
+                  (click)="store.quantity(p.id, line.quantity - 1)"
+                  [disabled]="store.busy()"
+                >
+                  −</button
+                ><span>{{ line.quantity }}</span
+                ><button
+                  aria-label="Increase quantity"
+                  (click)="store.quantity(p.id, line.quantity + 1)"
+                  [disabled]="store.busy() || line.quantity >= p.stock"
+                >
+                  +
+                </button>
+              </div>
+              <strong>{{
+                p.price * line.quantity | currency: "INR" : "symbol" : "1.0-2"
+              }}</strong>
+            </div>
+          } @else {
+            <div class="cart-info">
+              <h3>Product unavailable</h3>
+              <button
+                class="link-button"
+                (click)="store.quantity(line.product_id, 0)"
+              >
+                Remove
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </section>
+    <aside class="panel summary">
+      <h2>Order summary</h2>
+      <div class="summary-row">
+        <span>Items ({{ store.cartCount() }})</span
+        ><span>{{
+          store.subtotal() | currency: "INR" : "symbol" : "1.0-2"
+        }}</span>
+      </div>
+      <p class="muted">Coupons and final total are calculated at checkout.</p>
+      <div class="summary-total">
+        <span>Subtotal</span
+        ><strong>{{
+          store.subtotal() | currency: "INR" : "symbol" : "1.0-2"
+        }}</strong>
+      </div>
+      @if (store.pendingMerge()) {
+        <button class="btn primary full" disabled>
+          Resolve guest cart first
+        </button>
+      } @else {
+        <a class="btn primary full" routerLink="/checkout"
+          >{{
+            store.account() ? "Proceed to checkout" : "Sign in to check out"
+          }}
+          →</a
+        >
+      }
+      <a class="inline-link" routerLink="/catalog">Continue shopping</a>
+    </aside>
+  </div>
+}

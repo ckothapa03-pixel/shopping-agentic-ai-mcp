@@ -1,0 +1,206 @@
+<section class="auth-shell">
+  <div class="auth-aside">
+    <span class="logo-mark">S</span>
+    <h1>Your next upgrade starts here.</h1>
+    <p>
+      Keep your cart, saved products and orders together in your Shopwise
+      account.
+    </p>
+    <a routerLink="/catalog">Browse products without signing in →</a>
+  </div>
+  <div class="auth-panel panel">
+    <h1>
+      {{
+        mode === "register"
+          ? "Create an account"
+          : mode === "reset"
+            ? "Reset
+      password"
+            : mode === "otp"
+              ? "Sign in with email code"
+              : "Sign in"
+      }}
+    </h1>
+    @if (mode === "login") {
+      <p class="muted">Enter your email and password.</p>
+    }
+    @if (error()) {
+      <p role="alert" class="inline-error">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p role="status" class="inline-success">{{ message() }}</p>
+    }
+    @if (mode === "reset" || mode === "otp") {
+      @if (!otpSent()) {
+        <form (ngSubmit)="requestOtp()">
+          <label
+            >Email address<input
+              type="email"
+              name="email"
+              autocomplete="email"
+              required
+              maxlength="254"
+              [(ngModel)]="email" /></label
+          ><button
+            type="submit"
+            class="btn primary full"
+            [disabled]="busy() || !email"
+          >
+            {{
+              busy()
+                ? "Sending…"
+                : mode === "otp"
+                  ? "Send sign-in code"
+                  : "Send reset code"
+            }}
+          </button>
+        </form>
+      } @else {
+        <form (ngSubmit)="resetPassword()">
+          <label
+            >Email address<input
+              name="email"
+              type="email"
+              readonly
+              [(ngModel)]="email" /></label
+          ><label
+            >Six-digit email code<input
+              name="otp"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="one-time-code"
+              required
+              [(ngModel)]="otp"
+          /></label>
+          @if (mode === "reset") {
+            <label
+              >New password<input
+                type="password"
+                name="new_password"
+                autocomplete="new-password"
+                required
+                [(ngModel)]="password"
+            /></label>
+          }
+          <button
+            class="btn primary full"
+            type="submit"
+            [disabled]="
+              busy() || otp.length !== 6 || (mode === 'reset' && !password)
+            "
+          >
+            {{ mode === "otp" ? "Sign in" : "Reset password" }}</button
+          ><button
+            type="button"
+            class="link-button"
+            (click)="requestOtp()"
+            [disabled]="busy()"
+          >
+            Send another code</button
+          ><button
+            type="button"
+            class="link-button"
+            (click)="otpSent.set(false)"
+          >
+            Change email
+          </button>
+        </form>
+      }
+      @if (mode === "otp") {
+        <p class="muted">
+          Email code sign-in is available once your account email is verified.
+          Sign in with your password to verify it from My account.
+        </p>
+      }
+      <p>
+        <a routerLink="/login" [queryParams]="{ next: next }"
+          >Back to sign in</a
+        >
+      </p>
+    } @else {
+      <form (ngSubmit)="submit()">
+        @if (mode === "register") {
+          <label
+            >Full name<input
+              name="full_name"
+              autocomplete="name"
+              maxlength="120"
+              required
+              [(ngModel)]="name"
+          /></label>
+        }
+        <label
+          >Email address<input
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            [(ngModel)]="email"
+            placeholder="you@example.com"
+        /></label>
+        <label
+          >Password<input
+            [type]="showPassword() ? 'text' : 'password'"
+            name="password"
+            [autocomplete]="
+              mode === 'register' ? 'new-password' : 'current-password'
+            "
+            required
+            maxlength="1024"
+            [(ngModel)]="password"
+        /></label>
+        <div class="auth-options">
+          <label class="check"
+            ><input
+              type="checkbox"
+              name="show"
+              [ngModel]="showPassword()"
+              (ngModelChange)="showPassword.set($event)"
+            />
+            Show password</label
+          >
+          @if (mode === "login") {
+            <a routerLink="/reset-password">Forgot password?</a>
+          }
+        </div>
+        <button
+          type="submit"
+          class="btn primary full"
+          [disabled]="
+            busy() || !email || !password || (mode === 'register' && !name)
+          "
+        >
+          {{
+            busy()
+              ? "Please wait…"
+              : mode === "register"
+                ? "Create account"
+                : "Sign in"
+          }}
+        </button>
+      </form>
+      @if (mode === "login") {
+        <div class="auth-divider"><span>or</span></div>
+        <a
+          class="btn full"
+          routerLink="/login-otp"
+          [queryParams]="{ next: next }"
+          >Sign in with email code</a
+        >
+      }
+      <p class="auth-switch">
+        @if (mode === "register") {
+          Already registered?
+          <a routerLink="/login" [queryParams]="{ next: next }">Sign in</a>
+        } @else {
+          New to Shopwise?
+          <a routerLink="/register" [queryParams]="{ next: next }"
+            >Create an account</a
+          >
+        }
+      </p>
+    }
+  </div>
+</section>

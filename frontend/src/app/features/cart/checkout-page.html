@@ -1,0 +1,152 @@
+<div class="breadcrumb"><a routerLink="/cart">Cart</a> / Checkout</div>
+<div class="section-head">
+  <h1>Checkout</h1>
+  <a routerLink="/cart">Edit cart</a>
+</div>
+@if (error()) {
+  <p class="inline-error" role="alert">{{ error() }}</p>
+}
+@if (store.pendingMerge()) {
+  <p class="inline-error">
+    Resolve guest selections in <a routerLink="/cart">your cart</a> before
+    checkout.
+  </p>
+}
+@if (!store.cart().length && !quote()) {
+  <div class="empty">
+    <h2>Your cart is empty</h2>
+    <a class="btn primary" routerLink="/catalog">Shop products</a>
+  </div>
+} @else {
+  <div class="two-column">
+    <section class="panel form-panel">
+      <h2>Delivery address</h2>
+      @if (loading()) {
+        <p>Loading addresses…</p>
+      } @else if (!addresses().length) {
+        <p>Add a delivery address before placing your order.</p>
+      } @else {
+        <div class="address-options">
+          @for (a of addresses(); track a.id) {
+            <label class="address-option" [class.chosen]="addressId === a.id"
+              ><input
+                type="radio"
+                name="address"
+                [value]="a.id"
+                [(ngModel)]="addressId"
+                (ngModelChange)="invalidate()"
+              /><span
+                ><strong>{{ a.label }}</strong>
+                @if (a.is_default) {
+                  <span class="small-tag">Default</span>
+                }
+                <span
+                  >{{ a.line1 }}, {{ a.city }}, {{ a.state }}
+                  {{ a.pincode }}</span
+                ></span
+              ></label
+            >
+          }
+        </div>
+      }
+      <a class="inline-link" routerLink="/addresses"
+        >Manage delivery addresses →</a
+      >
+      <hr />
+      <h2>Payment method</h2>
+      <label class="address-option chosen"
+        ><input type="radio" checked name="payment" /><span
+          ><strong>Cash on delivery</strong
+          ><span>Pay when your order arrives.</span></span
+        ></label
+      >
+      <h2>Coupon</h2>
+      <sw-coupon-offers (chosen)="coupon = $event; invalidate()" />
+      <form (ngSubmit)="review()">
+        <label
+          >Coupon code<input
+            name="coupon"
+            [(ngModel)]="coupon"
+            (ngModelChange)="invalidate()"
+            maxlength="80"
+            placeholder="Optional"
+        /></label>
+        @if (coupon) {
+          <button
+            class="link-button"
+            type="button"
+            (click)="coupon = ''; invalidate()"
+          >
+            Remove coupon
+          </button>
+        }
+        <button
+          type="submit"
+          class="btn primary"
+          [disabled]="
+            busy() || !addressId || !store.cart().length || store.pendingMerge()
+          "
+        >
+          {{ busy() ? "Please wait…" : "Review order" }}
+        </button>
+      </form>
+    </section>
+    <aside class="panel summary">
+      <h2>Order summary</h2>
+      @if (quote(); as q) {
+        <div class="summary-lines">
+          @for (item of q.cart; track item.product_id) {
+            <div>
+              <span
+                >{{ item.product?.name || "Product" }} ×
+                {{ item.quantity }}</span
+              ><strong>{{
+                (item.product?.price ?? 0) * item.quantity
+                  | currency: "INR" : "symbol" : "1.0-2"
+              }}</strong>
+            </div>
+          }
+        </div>
+        <div class="summary-row">
+          <span>Subtotal</span
+          ><span>{{ q.subtotal | currency: "INR" : "symbol" : "1.0-2" }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Discount</span
+          ><span>−{{ q.discount | currency: "INR" : "symbol" : "1.0-2" }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Shipping</span
+          ><span>{{
+            q.shipping_fee | currency: "INR" : "symbol" : "1.0-2"
+          }}</span>
+        </div>
+        <div class="summary-total">
+          <span>Total</span
+          ><strong>{{ q.total | currency: "INR" : "symbol" : "1.0-2" }}</strong>
+        </div>
+        <p class="muted">
+          Review valid until {{ q.expires_at * 1000 | date: "shortTime" }}. Cash
+          on delivery.
+        </p>
+        <button
+          class="btn primary full"
+          (click)="confirm()"
+          [disabled]="busy()"
+        >
+          {{ busy() ? "Confirming…" : "Place order" }}
+        </button>
+      } @else {
+        <div class="summary-row">
+          <span>Cart subtotal</span
+          ><strong>{{
+            store.subtotal() | currency: "INR" : "symbol" : "1.0-2"
+          }}</strong>
+        </div>
+        <p class="muted">
+          Review your order to see the confirmed total before placing it.
+        </p>
+      }
+    </aside>
+  </div>
+}

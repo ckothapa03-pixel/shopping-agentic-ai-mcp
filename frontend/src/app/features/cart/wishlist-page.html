@@ -1,0 +1,25 @@
+<div class="breadcrumb"><a routerLink="/">Home</a> / Wishlist</div>
+<div class="section-head">
+  <h1>My wishlist</h1>
+  <p class="muted">{{ store.wishlist().length }} saved</p>
+</div>
+@if (!store.account() && store.authReady()) {
+  <p class="guest-note">
+    Save products in this tab or
+    <a routerLink="/login" [queryParams]="{ next: '/wishlist' }">sign in</a> to
+    keep your wishlist.
+  </p>
+}
+@if (store.wishlist().length) {
+  <div class="product-grid">
+    @for (p of store.wishlist(); track p.id) {
+      <sw-product [product]="p" />
+    }
+  </div>
+} @else {
+  <div class="empty">
+    <h2>No saved products yet</h2>
+    <p>Save products you want to revisit later.</p>
+    <a class="btn primary" routerLink="/catalog">Browse products</a>
+  </div>
+}

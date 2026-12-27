@@ -1,0 +1,40 @@
+<button
+  type="button"
+  class="link-button"
+  (click)="toggle()"
+  [attr.aria-expanded]="opened()"
+>
+  {{ opened() ? "Hide available coupons" : "View available coupons" }}
+</button>
+@if (opened()) {
+  <div class="coupon-offers">
+    @if (loading()) {
+      <p role="status">Loading coupons…</p>
+    } @else if (failed()) {
+      <p class="muted">
+        Coupons could not be loaded. You can enter a code manually.
+      </p>
+    } @else {
+      @for (offer of offers(); track offer.code) {
+        <article class="coupon-offer">
+          <div>
+            <strong>{{ offer.code }}</strong>
+            <p>
+              {{ offer.discount_percent }}% off up to
+              {{ offer.max_discount | currency: "INR" }}
+            </p>
+            <small
+              >Minimum order
+              {{ offer.min_order_value | currency: "INR" }}</small
+            >
+          </div>
+          <button class="btn" type="button" (click)="chosen.emit(offer.code)">
+            Use code
+          </button>
+        </article>
+      } @empty {
+        <p class="muted">No current coupons available.</p>
+      }
+    }
+  </div>
+}

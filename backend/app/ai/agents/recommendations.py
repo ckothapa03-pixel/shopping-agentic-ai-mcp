@@ -1,5 +1,4 @@
 import re
-from typing import Any
 
 BUDGET_INTENT = re.compile(r"\b(?:budget|afford\w*)\b", re.IGNORECASE)
 BUDGET_AMOUNT = re.compile(

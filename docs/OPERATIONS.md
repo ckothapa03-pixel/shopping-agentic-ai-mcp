@@ -14,3 +14,10 @@ Configuration: backend/.env remains local. Set Gemini key/model and the TLS SMTP
 settings if necessary; approved quotas and costs are controlled by the user.
 No keys are included in the upgrade. The live service availability and actual
 mailbox receipt must be checked locally.
+
+## Browser regression checks
+Use a disposable fresh-clone synthetic catalog created with `scripts/setup_demo.py`.
+With both servers running, install Playwright and a Chromium browser in the test environment,
+set `SHOPWISE_DISPOSABLE_FIXTURE=1`, and run `python e2e/test_reviews_coupons.py`.
+It registers a test account, adds a cart item and tests coupon review without placing an order.
+Never point this test at a real shopping or account database.
