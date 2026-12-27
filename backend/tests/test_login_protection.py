@@ -1,6 +1,6 @@
 import unittest
 
-from app.services import login_protection
+from app.domains.accounts import login_protection
 
 
 class LoginProtectionTests(unittest.TestCase):

@@ -27,13 +27,19 @@ are shown; the shopper can clarify rather than getting unrelated products.
 Prices and availability are reloaded when the API displays cards.
 
 ## Code boundaries
-- `api/main.py`: application factory, startup and router assembly.
-- `api/errors.py`, `api/cookies.py`: consistent HTTP errors and session cookie settings.
-- `api/routes/`: domain HTTP adapters, including separate address handlers.
-- `repositories/chat_repository.py`: optimistic-concurrency storage; no conversation SQL in routes.
-- `services/chat.py`: legacy-result cleanup and batched catalog card hydration.
-- `repositories/reviews.py`, `repositories/coupons.py`: bounded read queries and no reviewer identifiers in public results.
-- `frontend/src/app/features/`: component controllers and external templates; cart, checkout and wishlist are separate lazy-loaded pages.
+- `api/`: HTTP adapters, consistent errors and session cookie settings.
+- `core/config.py`: single root configuration boundary; process environment wins. MCP does not load dotenv.
+- `core/database.py`: explicit read-only and writable database connections.
+- `domains/accounts/`: authentication, OTP, email delivery, login protection, account identity.
+- `domains/catalog/`: catalog and review queries.
+- `domains/commerce/`: cart, addresses, orders, checkout, coupon rules and persistence.
+- `ai/conversations.py` and `ai/presentation.py`: session-owned chat persistence and batch card hydration.
+- `migrations/`: database initialization and validation, never implicit in queries.
+- `frontend/src/app/features/`: separate controllers and templates for feature pages.
 
 ## Configuration
-Keep runtime secrets only in the ignored local `backend/.env` or deployment environment. The checked-in `.env.example` is a template with no secret values. No database schema changes are required for 0.5.0.
+Runtime secrets belong in root `.env`, ignored by Git. The trusted local backend launcher copies an existing
+`backend/.env` once if the root file is absent, preserving the old copy and never overwriting an existing root file.
+Use root `.env.example` for fresh installations. The MCP subprocess reads only its passed environment; it
+does not reload SMTP credentials or the account database path from a dotenv file.
+No database schema changes are required for this refactor.

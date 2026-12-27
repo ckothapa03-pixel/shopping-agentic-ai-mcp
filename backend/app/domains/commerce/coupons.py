@@ -3,9 +3,9 @@
 from contextlib import closing
 from decimal import Decimal, InvalidOperation
 
-from app.repositories.database import get_connection
-from app.services.coupon_policy import validate_coupon_timestamp
-from app.services.money import money
+from app.core.database import get_connection
+from app.domains.commerce.coupon_policy import validate_coupon_timestamp
+from app.core.money import money
 
 
 def available_coupons() -> list[dict]:

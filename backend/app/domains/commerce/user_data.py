@@ -1,9 +1,9 @@
 from contextlib import closing
 from typing import Any
 
-from app.repositories.database import get_writable_connection
-from app.repositories.database import get_connection
-from app.repositories.products import get_products_by_ids
+from app.core.database import get_writable_connection
+from app.core.database import get_connection
+from app.domains.catalog.products import get_products_by_ids
 
 
 def ensure_active_user(user_id: str) -> None:

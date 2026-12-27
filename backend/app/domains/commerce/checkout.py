@@ -5,8 +5,11 @@ import json
 import secrets
 import time
 from fastapi import HTTPException
-from app.repositories import address_repository, checkout_repository, database, user_data
-from app.services.money import money
+from app.domains.commerce import address_repository
+from app.domains.commerce import checkout_repository
+from app.core import database
+from app.domains.commerce import user_data
+from app.core.money import money
 from app.core.sessions import digest
 
 def review(user_id: str, address_id: int, coupon_code: str | None) -> dict:

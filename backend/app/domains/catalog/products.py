@@ -2,7 +2,7 @@ import math
 from contextlib import closing
 from typing import Any
 
-from app.repositories.database import get_connection
+from app.core.database import get_connection
 
 
 _PRODUCT_FROM = """

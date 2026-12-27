@@ -139,6 +139,9 @@
                 </div>
               </div>
               <div class="assistant-reason">
+                @if (p.description) {
+                  <p>{{ p.description }}</p>
+                }
                 <strong>Why this product?</strong>
                 <p>{{ p.reason }}</p>
               </div>

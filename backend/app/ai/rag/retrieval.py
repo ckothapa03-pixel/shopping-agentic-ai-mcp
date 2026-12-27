@@ -10,7 +10,7 @@ from google import genai
 
 from app.ai.agents.gemini_config import gemini_api_key
 from app.core.observability import log_failure
-from app.repositories.database import get_connection, get_writable_connection
+from app.core.database import get_connection, get_writable_connection
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_BATCH_SIZE = 100

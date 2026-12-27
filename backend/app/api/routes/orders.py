@@ -4,9 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 from app.api.dependencies import User
 from app.schemas import models
-from app.repositories import order_repository as orders
-from app.repositories import coupons
-from app.services import checkout
+from app.domains.commerce import order_repository as orders
+from app.domains.commerce import coupons
+from app.domains.commerce import checkout
 
 
 router = APIRouter()

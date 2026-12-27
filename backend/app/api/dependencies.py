@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import Depends, Request
 from app.core import sessions
-from app.repositories import database
+from app.core import database
 
 User = Annotated[dict, Depends(sessions.principal)]
 

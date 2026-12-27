@@ -1,4 +1,11 @@
 # Changelog
+
+## Architecture and local configuration update
+
+- Group backend by accounts, catalog and commerce domains; move shared database and money infrastructure to core.
+- Centralize root .env loading, safely copy legacy settings once, and prevent MCP from loading local secrets.
+- Add one-command local startup with service readiness checks and port-conflict messages.
+
 ## 0.5.0
 - Refactor API composition, error handlers, cookie policy, delivery address routes and conversation persistence.
 - Register only seven public read-only MCP tools; private documents are excluded at the tool boundary.

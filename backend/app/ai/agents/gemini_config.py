@@ -1,10 +1,5 @@
 import logging
 import os
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_GEMINI_TIMEOUT_SECONDS = 90
 MIN_GEMINI_TIMEOUT_SECONDS = 5
@@ -12,7 +7,6 @@ MAX_GEMINI_TIMEOUT_SECONDS = 300
 
 
 def gemini_api_key() -> str | None:
-    load_dotenv(PROJECT_ROOT / ".env")
     return os.getenv("GEMINI_API_KEY") or None
 
 

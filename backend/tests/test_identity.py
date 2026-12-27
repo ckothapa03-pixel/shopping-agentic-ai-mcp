@@ -2,11 +2,11 @@ import hashlib
 import sqlite3
 import unittest
 
-from app.repositories.identity import (
+from app.domains.accounts.identity_repository import (
     resolve_shopping_user,
     resolve_shopping_user_by_id,
 )
-from app.services.authentication import (
+from app.domains.accounts.authentication import (
     PASSWORD_ITERATIONS,
     authenticate_account,
     change_account_password,
@@ -14,7 +14,7 @@ from app.services.authentication import (
     register_account,
     update_account_profile,
 )
-from app.services.identity import (
+from app.domains.accounts.identity import (
     clear_authenticated_session,
     enter_guest_session,
     ensure_resource_owner,

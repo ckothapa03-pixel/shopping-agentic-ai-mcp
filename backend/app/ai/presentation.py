@@ -1,6 +1,6 @@
 """Conversation presentation and catalog-backed product cards."""
 
-from app.repositories import products
+from app.domains.catalog import products
 
 
 def clean_legacy_message(message: dict) -> dict:

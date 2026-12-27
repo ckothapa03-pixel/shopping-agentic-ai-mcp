@@ -4,8 +4,9 @@ from fastapi import APIRouter, Request, Response
 from app.api.dependencies import User, auth_limits, accounts_path
 from app.core import sessions
 from app.schemas import models
-from app.repositories import database
-from app.services import authentication as auth, email_codes
+from app.core import database
+from app.domains.accounts import authentication as auth
+from app.domains.accounts import email_codes
 from app.api.cookies import set_session_cookie, clear_session_cookie
 
 

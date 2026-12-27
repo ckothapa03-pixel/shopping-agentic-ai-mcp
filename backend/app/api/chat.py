@@ -8,9 +8,9 @@ from app.schemas import models
 from app.core import sessions
 from app.api.cookies import secure_cookies
 from app.ai.agents.gemini_config import gemini_api_key
-from app.repositories import products
-from app.repositories.chat_repository import GUEST_TTL, load, save
-from app.services.chat import clean_legacy_message, display
+from app.domains.catalog import products
+from app.ai.conversations import GUEST_TTL, load, save
+from app.ai.presentation import clean_legacy_message, display
 
 router = APIRouter(prefix="/api/v1/chat")
 logger = logging.getLogger("shopwise.chat")
@@ -24,7 +24,7 @@ def chat_status():
     if not gemini_api_key():
         return {
             "available": False,
-            "message": "Configure GEMINI_API_KEY in backend/.env and restart the backend.",
+            "message": "Configure GEMINI_API_KEY in root .env and restart the backend.",
         }
     try:
         from app.ai.agents import chat_runtime

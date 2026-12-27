@@ -5,8 +5,8 @@ import sqlite3
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from app.repositories.chat_repository import ConversationConflict
-from app.services.email_delivery import EmailDeliveryError
+from app.ai.conversations import ConversationConflict
+from app.domains.accounts.email_delivery import EmailDeliveryError
 
 log = logging.getLogger("shopwise.api")
 

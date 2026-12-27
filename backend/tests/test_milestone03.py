@@ -11,8 +11,9 @@ from fastapi.testclient import TestClient
 from app.api import chat
 from app.migrations import schema
 from app.api.main import app
-from app.repositories import database, schema as legacy_schema
-from app.services import email_delivery
+from app.core import database
+from app.migrations import validation as legacy_schema
+from app.domains.accounts import email_delivery
 from tests.database_fixture import create_shopwise_databases
 from tests.test_api import HEADER,PASSWORD,ADDRESS
 

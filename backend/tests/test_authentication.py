@@ -11,7 +11,7 @@ from tempfile import gettempdir
 from unittest.mock import patch
 from uuid import uuid4
 
-from app.services.authentication import (
+from app.domains.accounts.authentication import (
     PASSWORD_ITERATIONS,
     authenticate_account,
     normalize_email,
@@ -19,14 +19,13 @@ from app.services.authentication import (
     request_password_reset_otp,
     verify_otp_and_reset_password,
 )
-from app.services import login_protection
-from app.services.email_delivery import (
+from app.domains.accounts import login_protection
+from app.domains.accounts.email_delivery import (
     EmailDeliveryError,
-    PROJECT_ROOT,
     _smtp_settings,
     send_password_reset_otp,
 )
-from app.repositories.schema import validate_account_schema
+from app.migrations.validation import validate_account_schema
 from tests.database_fixture import create_shopwise_databases
 
 EXPECTED_COLUMNS = {
@@ -49,24 +48,9 @@ class AccountAuthenticationTests(unittest.TestCase):
             "SMTP_FROM_EMAIL": " 'Shopwise <no-reply@example.com>' ",
             "SMTP_USE_TLS": " 'true' ",
         }
-        dotenv_values = {
-            "SMTP_HOST": "dotenv.example.com",
-            "SMTP_PORT": "465",
-            "SMTP_USERNAME": "dotenv-user",
-            "SMTP_PASSWORD": "dotenv-password",
-            "SMTP_FROM_EMAIL": "dotenv@example.com",
-            "SMTP_USE_TLS": "false",
-        }
-        with (
-            patch.dict(os.environ, env_values),
-            patch("app.services.email_delivery.load_dotenv") as load_dotenv,
-        ):
-            load_dotenv.side_effect = lambda _path, override=False: (
-                os.environ.update(dotenv_values) if override else None
-            )
+        with patch.dict(os.environ, env_values):
             settings = _smtp_settings()
 
-        load_dotenv.assert_called_once_with(PROJECT_ROOT / ".env", override=False)
         self.assertEqual(
             settings,
             (
@@ -122,7 +106,7 @@ class AccountAuthenticationTests(unittest.TestCase):
     def _smtp_patches(self):
         with (
             patch(
-                "app.services.email_delivery._smtp_settings",
+                "app.domains.accounts.email_delivery._smtp_settings",
                 return_value=(
                     "smtp.example.com",
                     587,
@@ -132,7 +116,7 @@ class AccountAuthenticationTests(unittest.TestCase):
                     True,
                 ),
             ) as settings_patch,
-            patch("app.services.email_delivery.smtplib.SMTP") as smtp_patch,
+            patch("app.domains.accounts.email_delivery.smtplib.SMTP") as smtp_patch,
         ):
             yield settings_patch, smtp_patch
 
@@ -420,7 +404,7 @@ class AccountAuthenticationTests(unittest.TestCase):
     def test_reset_request_reports_missing_smtp_configuration(self) -> None:
         with (
             patch(
-                "app.services.email_delivery._smtp_settings",
+                "app.domains.accounts.email_delivery._smtp_settings",
                 side_effect=EmailDeliveryError(
                     "Email delivery is not configured."
                 ),
@@ -461,7 +445,7 @@ class AccountAuthenticationTests(unittest.TestCase):
     def test_smtp_port_465_uses_implicit_tls(self) -> None:
         with (
             patch(
-                "app.services.email_delivery._smtp_settings",
+                "app.domains.accounts.email_delivery._smtp_settings",
                 return_value=(
                     "smtp.example.com",
                     465,
@@ -471,8 +455,8 @@ class AccountAuthenticationTests(unittest.TestCase):
                     True,
                 ),
             ),
-            patch("app.services.email_delivery.smtplib.SMTP") as smtp,
-            patch("app.services.email_delivery.smtplib.SMTP_SSL") as smtp_ssl,
+            patch("app.domains.accounts.email_delivery.smtplib.SMTP") as smtp,
+            patch("app.domains.accounts.email_delivery.smtplib.SMTP_SSL") as smtp_ssl,
         ):
             send_password_reset_otp("customer@example.com", "123456")
 
@@ -574,7 +558,7 @@ class AccountAuthenticationTests(unittest.TestCase):
 
     def test_account_schema_validation_uses_an_isolated_database(self) -> None:
         _shopping_db, account_db = create_shopwise_databases(self)
-        with patch("app.repositories.schema._account_database_path", return_value=account_db):
+        with patch("app.migrations.validation._account_database_path", return_value=account_db):
             validate_account_schema()
         connection = sqlite3.connect(account_db)
         try:

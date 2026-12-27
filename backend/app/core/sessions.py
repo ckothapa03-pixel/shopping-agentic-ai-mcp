@@ -4,8 +4,8 @@ import secrets
 import time
 from contextlib import closing
 from fastapi import HTTPException, Request
-from app.repositories import database
-from app.services import authentication
+from app.core import database
+from app.domains.accounts import authentication
 
 COOKIE = "shopwise_session"
 SESSION_SECONDS = 12 * 60 * 60

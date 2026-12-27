@@ -12,7 +12,13 @@
     "**/frontend-retail-backups": true,
     "**/.shopwise-test-*": true,
     "**/.milestone03-*": true,
-    "**/.milestone04-*": true
+    "**/.milestone04-*": true,
+    "**/.ruff_cache": true,
+    "**/.data-staging-*": true,
+    "**/test-results": true,
+    "**/playwright-report": true,
+    "**/docs/archive": true,
+    "**/.config-*": true
   },
   "search.exclude": {
     "**/data": true,

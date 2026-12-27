@@ -10,8 +10,9 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from app.api.main import create_app
 from app.migrations import schema
-from app.repositories import database, schema as legacy_schema
-from app.repositories.chat_repository import ConversationConflict, load, save
+from app.core import database
+from app.migrations import validation as legacy_schema
+from app.ai.conversations import ConversationConflict, load, save
 from tests.database_fixture import create_shopwise_databases
 from tests.test_api import HEADER
 

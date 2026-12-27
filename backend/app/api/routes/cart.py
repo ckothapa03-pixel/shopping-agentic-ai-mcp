@@ -3,8 +3,9 @@
 from fastapi import APIRouter, HTTPException
 from app.api.dependencies import User
 from app.schemas import models
-from app.repositories import products, user_data
-from app.services import guest
+from app.domains.catalog import products
+from app.domains.commerce import user_data
+from app.domains.commerce import guest
 
 
 router = APIRouter()

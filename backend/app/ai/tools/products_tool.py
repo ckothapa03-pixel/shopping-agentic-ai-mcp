@@ -2,7 +2,7 @@ import os
 import logging
 import time
 
-from app.repositories.products import find_products
+from app.domains.catalog.products import find_products
 
 
 def search_products(

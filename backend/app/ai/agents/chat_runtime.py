@@ -11,7 +11,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from app.ai.agents.agent import respond
-from app.repositories import database
+from app.core import database
 from app.ai.agents.gemini_config import gemini_api_key
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -53,7 +53,7 @@ async def _respond_with_agent(
     if not api_key:
         raise RuntimeError(
             "The AI assistant is not configured. Add GEMINI_API_KEY to "
-            "your backend/.env file."
+            "your root .env file."
         )
 
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")

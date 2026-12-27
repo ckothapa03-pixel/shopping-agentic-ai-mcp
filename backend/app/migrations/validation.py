@@ -1,7 +1,7 @@
 from contextlib import closing
 from pathlib import Path
 
-from app.repositories.database import (
+from app.core.database import (
     DB_PATH,
     connect_readonly,
     connect_writable,

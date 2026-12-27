@@ -4,7 +4,7 @@ import logging
 from mcp.server.fastmcp import FastMCP
 
 from app.ai.tools.products_tool import search_products as search_products_from_db
-from app.repositories.products import (
+from app.domains.catalog.products import (
     get_product_details as get_product_details_from_db,
     get_similar_products as get_similar_products_from_db,
     get_products_by_ids,
@@ -50,14 +50,14 @@ def get_product_details(product_id: int) -> dict | None:
 
 @mcp.tool()
 def get_categories() -> list[str]:
-    from app.repositories.products import get_catalog_facets
+    from app.domains.catalog.products import get_catalog_facets
 
     return get_catalog_facets()["categories"]
 
 
 @mcp.tool()
 def get_brands() -> list[str]:
-    from app.repositories.products import get_catalog_facets
+    from app.domains.catalog.products import get_catalog_facets
 
     return get_catalog_facets()["brands"]
 

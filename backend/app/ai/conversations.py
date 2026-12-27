@@ -4,7 +4,7 @@ import json
 import time
 from contextlib import closing
 
-from app.repositories import database
+from app.core import database
 
 GUEST_TTL = 86400
 
