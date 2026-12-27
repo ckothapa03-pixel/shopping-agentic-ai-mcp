@@ -280,3 +280,13 @@ class CompoundSearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [c.args[2]["max_price"] for c in calls.call_args_list], [2000, 1200]
         )
+
+
+class IndependentBudgetRegressionTests(unittest.TestCase):
+    def test_budget_does_not_leak_between_categories(self):
+        from app.ai.agents.compound_search import split_intents
+
+        groups = split_intents(
+            "I want gaming mice under 2000 and I want kitchen products"
+        )
+        self.assertEqual([g.budget for g in groups], [2000, None])

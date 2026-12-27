@@ -75,11 +75,16 @@ def split_intents(message: str, history=()) -> list[ProductIntent]:
     available = {amount for amount in individual if amount is not None}
     # A single explicit budget may apply to both groups. Never apply one group's
     # lower budget to another group which explicitly specifies a different amount.
+    explicit_shared = bool(re.search(
+        r"\b(?:each|per item|per product|both under|for both|same budget)\b",
+        message,
+        re.IGNORECASE,
+    ))
     shared = (
         next(iter(available))
-        if len(available) == 1
+        if explicit_shared and len(available) == 1
         else budget_of("", history)
-        if not available
+        if explicit_shared and not available
         else None
     )
     return [
