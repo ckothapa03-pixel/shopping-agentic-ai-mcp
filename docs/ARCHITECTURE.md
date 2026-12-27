@@ -38,8 +38,4 @@ Prices and availability are reloaded when the API displays cards.
 - `frontend/src/app/features/`: separate controllers and templates for feature pages.
 
 ## Configuration
-Runtime secrets belong in root `.env`, ignored by Git. The trusted local backend launcher copies an existing
-`backend/.env` once if the root file is absent, preserving the old copy and never overwriting an existing root file.
-Use root `.env.example` for fresh installations. The MCP subprocess reads only its passed environment; it
-does not reload SMTP credentials or the account database path from a dotenv file.
-No database schema changes are required for this refactor.
+The private file is deploy/.env. The trusted launcher preserves it or copies existing root/backend settings into it once. Local ports are validated by core/config.py. The MCP subprocess reads only its passed environment, not the dotenv file. No schema changes are required.

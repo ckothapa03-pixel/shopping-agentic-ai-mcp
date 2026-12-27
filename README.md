@@ -34,7 +34,7 @@ and stops both servers on Ctrl+C. Alternatively use two separate terminals. For 
 
 ```powershell
 cd "$HOME\Downloads\Shopwise-V2"
-& ".\.venv\Scripts\python.exe" run_local.py
+& ".\.venv\Scripts\python.exe" tools\run_local.py
 ```
 
 ```powershell
@@ -44,7 +44,7 @@ npm start
 
 Open http://127.0.0.1:4200/; readiness is http://127.0.0.1:8000/ready.
 Do not rerun setup on an existing installation. New installations can use
-setup_local.py --source with an original Shopwise folder containing both databases.
+tools/setup_local.py --source with an original Shopwise folder containing both databases.
 
 ## Architecture
 
@@ -77,9 +77,12 @@ cd ..\frontend
 npm run build
 ```
 For development linting, install `backend/requirements-dev.txt` and run `ruff check app tests` from backend. Use backend/requirements-ai.txt for the optional Gemini/MCP SDK dependencies.
-Local configuration lives at the repository root in .env (never commit it). The first backend launch copies an existing backend/.env to deploy/.env without overwriting or printing credentials. The old file remains an ignored backup; edit only the root file. For a fresh clone, copy .env.example to .env and set your own credentials. Live Gemini and SMTP
+Local configuration lives only in deploy/.env (never commit it). The launcher preserves an existing file or copies the old root/backend configuration once. With no legacy file it creates an empty private file. Optional SHOPWISE_API_PORT and SHOPWISE_WEB_PORT select the local ports (defaults 8000 and 4200). Live Gemini and SMTP
 delivery require a configured account, approved provider/model and local testing.
 No external calls are needed for regression tests.
+
+## Local container rehearsal
+See deploy/README.md for the Docker Compose and isolated staging-data workflow. This is not public production deployment.
 
 ## Data and safety
 Local data, environment files, virtual environments, generated bundles, caches

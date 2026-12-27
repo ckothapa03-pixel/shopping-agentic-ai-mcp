@@ -11,6 +11,8 @@ import time
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import local_ports
 
 
 def port_available(port: int) -> bool:
@@ -40,7 +42,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    for port in (8000, 4200):
+    try:
+        ports = local_ports(ROOT)
+    except (ValueError, RuntimeError, OSError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    for port in (ports.api, ports.web):
         if not port_available(port):
             print(
                 f"Port {port} already in use. Stop the old Shopwise server first.",
@@ -55,14 +62,25 @@ def main() -> int:
             start_new_session=os.name != "nt",
         )
         processes.append(backend)
-        wait_ready(backend, "http://127.0.0.1:8000/ready")
+        wait_ready(backend, f"http://127.0.0.1:{ports.api}/ready")
         frontend = subprocess.Popen(
-            [npm, "start"], cwd=ROOT / "frontend", start_new_session=os.name != "nt"
+            [npm, "start", "--", "--port", str(ports.web)],
+            cwd=ROOT / "frontend",
+            env={
+                **{
+                    key: value
+                    for key, value in os.environ.items()
+                    if not key.startswith(("SMTP_", "GEMINI_"))
+                    and key not in ("SHOPPING_AUTH_DB", "SHOPWISE_DB_PATH")
+                },
+                "SHOPWISE_API_PORT": str(ports.api),
+            },
+            start_new_session=os.name != "nt",
         )
         processes.append(frontend)
-        wait_ready(frontend, "http://127.0.0.1:4200/", timeout=120)
+        wait_ready(frontend, f"http://127.0.0.1:{ports.web}/", timeout=120)
         print(
-            "\nShopwise ready: http://127.0.0.1:4200/\nPress Ctrl+C to stop both servers.",
+            f"\nShopwise ready: http://127.0.0.1:{ports.web}/\nPress Ctrl+C to stop both servers.",
             flush=True,
         )
         while all(p.poll() is None for p in processes):

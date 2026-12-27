@@ -26,3 +26,7 @@ test-results/
 .data-staging-*/
 
 .ruff_cache/
+
+# Private isolated container rehearsal data
+/deploy/staging-data/
+/deploy/.staging-data-*/

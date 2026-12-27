@@ -1,5 +1,11 @@
 # Changelog
 
+## Deployment foundation
+- Consolidate operational files under tools/ and private configuration under deploy/.env.
+- Configure local ports from the environment and generate the Angular proxy target from the same API port.
+- Add local Docker Compose rehearsal with Nginx and independent database copies; public deployment remains gated.
+
+
 ## Architecture and local configuration update
 
 - Group backend by accounts, catalog and commerce domains; move shared database and money infrastructure to core.

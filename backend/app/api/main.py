@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     if os.getenv("SHOPWISE_ENV", "development") != "development":
         raise RuntimeError("Public production deployment has not been approved.")
     if not os.getenv("SHOPWISE_DB_PATH") or not os.getenv("SHOPPING_AUTH_DB"):
-        raise RuntimeError("Explicit V2 database paths are required. Use run_local.py.")
+        raise RuntimeError("Explicit V2 database paths are required. Use tools/start_local.py.")
     schema.verify()
     yield
 

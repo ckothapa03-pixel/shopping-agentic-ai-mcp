@@ -1,0 +1,61 @@
+# Isolated local deployment rehearsal; not a public production configuration.
+services:
+  seed:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    image: shopwise-backend:local
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["python", "/app/seed.py"]
+    command: []
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: ./staging-data
+        target: /seed
+        read_only: true
+        bind:
+          create_host_path: false
+      - staging-volume:/data
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    image: shopwise-backend:local
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      SHOPWISE_DB_PATH: /data/shopping.db
+      SHOPPING_AUTH_DB: /data/accounts.sqlite3
+      SHOPWISE_ENV: development
+      SHOPWISE_COOKIE_SECURE: "false"
+    volumes:
+      - staging-volume:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    ports:
+      - "127.0.0.1:${SHOPWISE_WEB_PORT:-4200}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  staging-volume:
