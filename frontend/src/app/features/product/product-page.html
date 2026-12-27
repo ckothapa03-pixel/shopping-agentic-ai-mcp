@@ -84,7 +84,7 @@
       </dl>
     </div>
   </section>
-  <sw-product-reviews [productId]="p.id" />
+  <sw-product-reviews [productId]="p.id" (updated)="updateRating($event)" />
   @if (similar().length) {
     <section class="section-block">
       <div class="section-head">

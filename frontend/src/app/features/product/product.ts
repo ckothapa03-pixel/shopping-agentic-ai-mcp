@@ -32,6 +32,9 @@ export class ProductPage {
       .pipe(takeUntilDestroyed())
       .subscribe((p) => void this.load(Number(p.get('id'))));
   }
+  updateRating(summary: {rating_avg: number; rating_count: number}) {
+    this.product.update(p => p ? {...p, ...summary} : p);
+  }
   quantity(id: number) {
     return this.store.cart().find((x) => x.product_id === id)?.quantity ?? 0;
   }

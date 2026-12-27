@@ -155,3 +155,5 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .coupon-offers { display:grid; gap:.5rem; margin:.75rem 0; }
 .coupon-offer { display:flex; gap:.75rem; align-items:center; justify-content:space-between; padding:.75rem; border:1px solid #e5e7eb; border-radius:.5rem; }
 .coupon-offer p { margin:.25rem 0; }
+
+.review-editor{display:grid;gap:12px;border:1px solid #d8e1e2;border-radius:12px;padding:20px;margin:16px 0;max-width:680px}.review-editor label{display:grid;gap:6px;font-weight:600}.review-editor input,.review-editor select,.review-editor textarea{width:100%;border:1px solid #c8d6d8;border-radius:8px;padding:10px;background:white;color:inherit;font:inherit}.review-editor .btn{justify-self:start}.photo-illustration-label{font-size:11px;color:#56666b;background:#f5f7f8;border-radius:4px;padding:2px 5px;position:absolute;bottom:4px;right:4px;line-height:1.2}

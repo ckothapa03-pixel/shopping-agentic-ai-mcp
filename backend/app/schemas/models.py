@@ -126,3 +126,24 @@ class CouponOffer(BaseModel):
     min_order_value: str
     max_discount: str
     valid_until: str
+
+
+class ReviewInput(Input):
+    rating: Annotated[StrictInt, Field(ge=1, le=5)]
+    title: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ]
+    body: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+
+
+class ReviewEligibility(BaseModel):
+    eligible: bool
+    review: ReviewItem | None
+
+
+class ReviewSubmission(BaseModel):
+    review: ReviewItem
+    rating_count: int
+    rating_avg: float

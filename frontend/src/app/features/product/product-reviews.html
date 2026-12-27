@@ -1,5 +1,28 @@
 <section class="section-block panel form-panel">
   <div class="section-head"><h2>Customer reviews</h2></div>
+  @if (store.account()) {
+    @if (eligibility()?.eligible) {
+      <form class="review-editor" (ngSubmit)="submit()" aria-label="Your product review">
+        <h3>{{ eligibility()?.review ? 'Edit your review' : 'Write a review' }}</h3>
+        <label>Rating
+          <select name="yourRating" [(ngModel)]="reviewRating" required>
+            @for (n of [5,4,3,2,1]; track n) { <option [ngValue]="n">{{ n }} stars</option> }
+          </select>
+        </label>
+        <label>Title
+          <input name="reviewTitle" [(ngModel)]="reviewTitle" required maxlength="120" placeholder="Summarize your experience" />
+        </label>
+        <label>Review
+          <textarea name="reviewBody" [(ngModel)]="reviewBody" required maxlength="2000" rows="3" placeholder="Share your experience with this product"></textarea>
+        </label>
+        <button class="btn primary" type="submit" [disabled]="saving() || !reviewTitle.trim() || !reviewBody.trim()">{{ saving() ? 'Saving…' : 'Save review' }}</button>
+        @if (saved()) { <p role="status">Your review has been saved.</p> }
+      </form>
+    } @else if (eligibility()) {
+      <p class="muted">You can review this product after your order is delivered.</p>
+    }
+    @if (reviewError()) { <p class="inline-error" role="alert">{{ reviewError() }}</p> }
+  }
   <div class="review-filters">
     <label for="review-rating"
       >Rating

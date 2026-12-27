@@ -1,5 +1,10 @@
 # Changelog
 
+## Portfolio workflow improvements
+- Keep Angular, FastAPI, SQLite and local deployment configuration; remove optional container infrastructure.
+- Add verified-buyer review creation and editing, synchronized product ratings, and recovery of original product photos with clearly labeled illustrations.
+
+
 ## Deployment foundation
 - Consolidate operational files under tools/ and private configuration under deploy/.env.
 - Configure local ports from the environment and generate the Angular proxy target from the same API port.

@@ -100,7 +100,7 @@ export interface Confirmation {
 export function errorMessage(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
     if (e.status === 0 || e.status === 502 || e.status === 504)
-      return 'Cannot connect to Shopwise. Check that the backend is running on port 8000.';
+      return 'Cannot connect to Shopwise. Check that the Shopwise backend is running.';
     if (e.status === 401)
       return 'Sign in to continue, or double-check your email and password.';
     if (e.status === 429)

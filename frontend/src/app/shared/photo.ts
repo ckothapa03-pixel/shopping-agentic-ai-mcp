@@ -7,6 +7,7 @@ import { Store } from '../core/store';
   styles: [
     `
       :host {
+        position: relative;
         display: grid;
         place-items: center;
         width: 100%;
@@ -42,7 +43,9 @@ export class Photo {
   product = input.required<Product>();
   store = inject(Store);
   broken = signal(false);
-  src = () => this.store.imageFor(this.product());
+  photo = () => this.store.imageFor(this.product());
+  illustration = () => this.store.illustrationFor(this.product());
+  src = () => this.photo() || this.illustration();
   constructor() {
     effect(() => {
       this.src();

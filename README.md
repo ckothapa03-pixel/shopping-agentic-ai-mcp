@@ -1,7 +1,7 @@
 # Shopwise — AI-assisted commerce
 
 Angular storefront, FastAPI commerce API, SQLite local development copies, Gemini
-and MCP tools, and policy RAG. Includes product reviews with rating/sort filters and active coupon discovery. The original Streamlit installation remains separate.
+and MCP tools, and policy RAG. Includes verified-buyer product reviews with rating/sort filters and active coupon discovery. The original Streamlit installation remains separate.
 
 ## Quick start from a fresh clone (Windows)
 
@@ -61,7 +61,7 @@ backend/app/
   schemas/              validated HTTP data models
 frontend/src/app/       Angular core, feature pages and shared components
 tools/                local operations and one-command launcher
-deploy/                 deployment requirements
+deploy/                 local private configuration
 docs/                   maintained architecture and operations
 e2e/                    browser regression tests
 ```
@@ -81,12 +81,12 @@ Local configuration lives only in deploy/.env (never commit it). The launcher pr
 delivery require a configured account, approved provider/model and local testing.
 No external calls are needed for regression tests.
 
-## Local container rehearsal
-See deploy/README.md for the Docker Compose and isolated staging-data workflow. This is not public production deployment.
-
 ## Data and safety
 Local data, environment files, virtual environments, generated bundles, caches
 and backups are excluded from Git. Order placement and private account actions
 require ordinary UI confirmation; the model cannot invoke those operations.
-This is still a loopback-only development release, not approved for public deployment.
+This is a locally runnable portfolio project, not a hosted commerce service.
 See docs/ARCHITECTURE.md, docs/OPERATIONS.md and deploy/README.md.
+
+### Restore product pictures from your original project
+Use `python tools/import_media.py --source "<original project folder>"` to restore existing user-owned images. Exact photos and labeled illustrations are distinct; unavailable images remain labeled.

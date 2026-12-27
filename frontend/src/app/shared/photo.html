@@ -1,10 +1,11 @@
 @if (src() && !broken()) {
   <img
     [src]="src()"
-    [alt]="product().name"
+    [alt]="photo() ? product().name : product().name + ' (illustration)'"
     loading="lazy"
     (error)="broken.set(true)"
   />
+  @if (!photo()) { <span class="photo-illustration-label">Illustration</span> }
 } @else {
   <div class="photo-empty">
     <span>{{ product().brand || product().category }}</span

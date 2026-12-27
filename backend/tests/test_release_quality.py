@@ -70,6 +70,51 @@ class ReleaseQualityTests(unittest.TestCase):
             self.client.get("/api/v1/catalog/999999/reviews").status_code, 404
         )
 
+    def test_verified_buyer_can_create_and_edit_only_own_review(self):
+        path = "/api/v1/catalog/1/my-review"
+        payload = {"rating": 4, "title": "Useful", "body": "Works as described."}
+        self.assertEqual(self.client.put(path, json=payload).status_code, 401)
+        login = {"email": "reviewer@example.com", "password": "Test-password-123!"}
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/auth/register", json={**login, "full_name": "Reviewer"}
+            ).status_code,
+            201,
+        )
+        response = self.client.post("/api/v1/auth/login", json=login)
+        self.assertEqual(response.status_code, 200)
+        user = self.client.get("/api/v1/account").json()["user_id"]
+        self.assertFalse(self.client.get(path).json()["eligible"])
+        self.assertEqual(self.client.put(path, json=payload).status_code, 403)
+        with closing(sqlite3.connect(self.shop)) as conn:
+            conn.execute(
+                "INSERT INTO orders(id,user_id,status,payment_method,subtotal,total,created_at) VALUES(10000,?,'Delivered','COD',10,10,'2026-01-01')",
+                (user,),
+            )
+            conn.execute("INSERT INTO order_items VALUES(10000,10000,1,1,10)")
+            conn.commit()
+        self.assertTrue(self.client.get(path).json()["eligible"])
+        created = self.client.put(path, json=payload)
+        self.assertEqual(created.status_code, 200, created.text)
+        result = created.json()
+        self.assertEqual(result["rating_count"], 1)
+        self.assertEqual(result["rating_avg"], 4)
+        updated = self.client.put(path, json={**payload, "rating": 5})
+        self.assertEqual(updated.status_code, 200, updated.text)
+        self.assertEqual(updated.json()["review"]["id"], result["review"]["id"])
+        self.assertEqual(updated.json()["rating_count"], 1)
+        self.assertEqual(updated.json()["rating_avg"], 5)
+        self.assertEqual(
+            self.client.put("/api/v1/catalog/2/my-review", json=payload).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.put(path, json={**payload, "rating": 6}).status_code, 422
+        )
+        public = self.client.get("/api/v1/catalog/1/reviews").json()
+        self.assertEqual(public["total"], 1)
+        self.assertNotIn("user_id", public["items"][0])
+
     def test_coupon_discovery_and_checkout_validation(self):
         with closing(sqlite3.connect(self.shop)) as conn:
             conn.executemany(

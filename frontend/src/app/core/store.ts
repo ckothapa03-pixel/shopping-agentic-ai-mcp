@@ -210,6 +210,9 @@ export class Store {
   imageFor(p: Product): string | null {
     return this.mediaFor(String(p.id));
   }
+  illustrationFor(p: Product): string | null {
+    return this.mediaFor("illustration:" + String(p.id));
+  }
   toast(text: string, error = false) {
     this.notice.set({ text, error });
     clearTimeout(this.timer);

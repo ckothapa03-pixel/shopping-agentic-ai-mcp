@@ -3,6 +3,8 @@
 from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query
 from app.schemas import models
+from app.api.dependencies import User
+from app.core import sessions
 from app.domains.catalog import products
 from app.domains.catalog import reviews
 
@@ -88,6 +90,32 @@ def product_reviews(
     offset: Annotated[int, Query(ge=0, le=100000)] = 0,
 ):
     result = reviews.list_reviews(product_id, rating, sort, limit, offset)
+    if result is None:
+        raise HTTPException(404, "Product not found.")
+    return result
+
+
+@router.get(
+    "/api/v1/catalog/{product_id}/my-review", response_model=models.ReviewEligibility
+)
+def my_review(product_id: int, user: User):
+    result = reviews.review_eligibility(product_id, user["user_id"])
+    if result is None:
+        raise HTTPException(404, "Product not found.")
+    return result
+
+
+@router.put(
+    "/api/v1/catalog/{product_id}/my-review", response_model=models.ReviewSubmission
+)
+def submit_review(product_id: int, data: models.ReviewInput, user: User):
+    sessions.rate_limit("review:" + user["user_id"], 20)
+    try:
+        result = reviews.save_review(
+            product_id, user["user_id"], data.rating, data.title, data.body
+        )
+    except reviews.ReviewNotEligible as error:
+        raise HTTPException(403, str(error)) from None
     if result is None:
         raise HTTPException(404, "Product not found.")
     return result
