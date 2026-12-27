@@ -11,7 +11,6 @@ from app.ai.mcp.mcp_tools import (
     _function_calls,
     _gemini_tools,
     list_available_tools,
-    _product_rows,
     _serialize_step,
     _tool_result_text,
     _validate_tool_arguments,

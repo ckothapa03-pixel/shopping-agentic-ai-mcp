@@ -24,3 +24,5 @@ htmlcov/
 playwright-report/
 test-results/
 .data-staging-*/
+
+.ruff_cache/

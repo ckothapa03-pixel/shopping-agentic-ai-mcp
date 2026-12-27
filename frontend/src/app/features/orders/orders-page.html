@@ -1,0 +1,62 @@
+<div class="breadcrumb"><a routerLink="/account">My account</a> / Orders</div>
+<div class="section-head">
+  <h1>My orders</h1>
+  <label class="head-actions"
+    >Status<select
+      name="status"
+      [(ngModel)]="status"
+      (ngModelChange)="offset = 0; load()"
+    >
+      <option value="">All orders</option>
+      <option value="PLACED">Placed</option>
+      <option value="CONFIRMED">Confirmed</option>
+      <option value="SHIPPED">Shipped</option>
+      <option value="DELIVERED">Delivered</option>
+      <option value="CANCELLED">Cancelled</option>
+    </select></label
+  >
+</div>
+@if (error()) {
+  <p class="inline-error">
+    {{ error() }} <button class="link-button" (click)="load()">Retry</button>
+  </p>
+} @else if (loading()) {
+  <div class="empty">Loading your orders…</div>
+} @else if (items().length) {
+  <div class="order-list">
+    @for (o of items(); track o.id) {
+      <article class="panel order-row">
+        <div>
+          <small>Order</small>
+          <h3>#{{ o.id }}</h3>
+        </div>
+        <div>
+          <small>Placed on</small
+          ><strong>{{ o.created_at | date: "mediumDate" }}</strong>
+        </div>
+        <div>
+          <small>Total</small
+          ><strong>{{ o.total | currency: "INR" : "symbol" : "1.0-2" }}</strong>
+        </div>
+        <span class="status" [class.cancelled]="o.status === 'CANCELLED'">{{
+          o.status
+        }}</span
+        ><a class="btn" [routerLink]="['/orders', o.id]">View order →</a>
+      </article>
+    }
+  </div>
+} @else {
+  <div class="empty">
+    <h2>No orders found</h2>
+    <a routerLink="/catalog" class="btn primary">Browse products</a>
+  </div>
+}
+@if (!loading() && (offset > 0 || items().length === limit)) {
+  <nav class="pagination">
+    <button class="btn" (click)="page(-1)" [disabled]="offset === 0">
+      ← Previous</button
+    ><button class="btn" (click)="page(1)" [disabled]="items().length < limit">
+      Next →
+    </button>
+  </nav>
+}

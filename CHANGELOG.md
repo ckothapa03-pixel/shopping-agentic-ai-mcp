@@ -1,4 +1,10 @@
 # Changelog
+## 0.5.0
+- Refactor API composition, error handlers, cookie policy, delivery address routes and conversation persistence.
+- Register only seven public read-only MCP tools; private documents are excluded at the tool boundary.
+- Product review browsing, rating filter, sort and pagination; active coupon browsing and checkout removal.
+- Split cart, checkout and wishlist feature controllers and extract Angular component templates.
+- Add regression tests for reviews, coupons, chat concurrency and direct MCP exposure.
 ## 0.4.1
 - Normalize chatbot budget whitespace and bound regex whitespace matches to prevent
   excessive backtracking.

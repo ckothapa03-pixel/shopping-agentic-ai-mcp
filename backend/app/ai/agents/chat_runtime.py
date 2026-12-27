@@ -18,6 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 __all__ = ["_record_chat_stage", "_respond_with_agent"]
 
+
 def _record_chat_stage(
     started_at: float,
     stage: str,
@@ -149,13 +150,11 @@ async def _respond_with_mcp(
 ) -> str:
     server_environment = {
         "SHOPWISE_DB_PATH": str(database.DB_PATH),
-        "SHOPPING_AUTH_DB": str(database.get_account_database_path()),
         "SHOPWISE_PUBLIC_RAG_ONLY": "1",
         "SHOPWISE_CHAT_TIMING": os.getenv(
             "SHOPWISE_CHAT_TIMING",
             "",
         ),
-        "SHOPWISE_USER_ID": user_id or "",
     }
     if api_key is not None:
         server_environment["GEMINI_API_KEY"] = api_key

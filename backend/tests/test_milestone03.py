@@ -1,7 +1,6 @@
 """Integration tests: isolated databases, fake email/provider, real MCP subprocess."""
 import asyncio
 from contextlib import ExitStack, closing
-from pathlib import Path
 import importlib.util
 import os
 import sqlite3
@@ -11,10 +10,9 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 from app.api import chat
 from app.migrations import schema
-from app.core import sessions
 from app.api.main import app
 from app.repositories import database, schema as legacy_schema
-from app.services import email_delivery, authentication as auth
+from app.services import email_delivery
 from tests.database_fixture import create_shopwise_databases
 from tests.test_api import HEADER,PASSWORD,ADDRESS
 

@@ -1,13 +1,13 @@
 # Shopwise — AI-assisted commerce
 
 Angular storefront, FastAPI commerce API, SQLite local development copies, Gemini
-and MCP tools, and policy RAG. The original Streamlit installation remains separate.
+and MCP tools, and policy RAG. Includes product reviews with rating/sort filters and active coupon discovery. The original Streamlit installation remains separate.
 
 ## Quick start from a fresh clone (Windows)
 
 The public repository contains source code and an optional synthetic catalog
 initializer, not real customer databases. Prices, stock and ratings in that
-demo are illustrative; product images are optional. To try the application:
+demo are illustrative; it also includes two synthetic reviews and one synthetic coupon. Product images are optional. To try the application:
 
 ```powershell
 python -m venv .venv
@@ -62,7 +62,7 @@ cd "$HOME\Downloads\Shopwise-V2\backend"
 cd ..\frontend
 npm run build
 ```
-Use backend/requirements-ai.txt for the optional Gemini/MCP SDK dependencies.
+For development linting, install `backend/requirements-dev.txt` and run `ruff check app tests` from backend. Use backend/requirements-ai.txt for the optional Gemini/MCP SDK dependencies.
 Local configuration lives in backend/.env (never commit it). Live Gemini and SMTP
 delivery require a configured account, approved provider/model and local testing.
 No external calls are needed for regression tests.

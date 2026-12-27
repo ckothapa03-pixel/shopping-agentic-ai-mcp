@@ -44,7 +44,9 @@ def _embedding_vectors(texts: list[str]) -> list[list[float]] | None:
                 if not vector or any(not math.isfinite(value) for value in vector):
                     raise ValueError("Gemini returned an invalid embedding")
                 if vectors and len(vector) != len(vectors[0]):
-                    raise ValueError("Gemini returned embeddings with different dimensions")
+                    raise ValueError(
+                        "Gemini returned embeddings with different dimensions"
+                    )
                 vectors.append(vector)
         return vectors
     except Exception as error:
@@ -202,17 +204,27 @@ def ingest_document(source_name: str, document_type: str, content: str) -> int:
     return document_id
 
 
-def retrieve_chunks(query: str, limit: int = 5) -> list[dict[str, Any]]:
+def retrieve_chunks(
+    query: str, limit: int = 5, *, public_only: bool = False
+) -> list[dict[str, Any]]:
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Query is required")
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ValueError("Limit must be a positive integer")
 
-    terms = [term.casefold() for term in re.findall(r"[a-z0-9]+", query) if len(term) >= 3]
+    terms = [
+        term.casefold() for term in re.findall(r"[a-z0-9]+", query) if len(term) >= 3
+    ]
     with closing(get_connection()) as connection:
-        columns = {r["name"] for r in connection.execute("PRAGMA table_info(rag_chunks)")}
+        columns = {
+            r["name"] for r in connection.execute("PRAGMA table_info(rag_chunks)")
+        }
         embedding = "c.embedding" if "embedding" in columns else "NULL AS embedding"
-        public_filter = "WHERE lower(d.document_type)='policy'" if os.getenv("SHOPWISE_PUBLIC_RAG_ONLY")=="1" else ""
+        public_filter = (
+            "WHERE lower(d.document_type)='policy'"
+            if public_only or os.getenv("SHOPWISE_PUBLIC_RAG_ONLY") == "1"
+            else ""
+        )
         rows = connection.execute(
             f"""
             SELECT d.source_name,d.document_type,c.chunk_text,{embedding}
@@ -226,7 +238,11 @@ def retrieve_chunks(query: str, limit: int = 5) -> list[dict[str, Any]]:
     if not rows:
         return []
 
-    query_embeddings = _embedding_vectors([query.strip()]) if all(row["embedding"] for row in rows) else None
+    query_embeddings = (
+        _embedding_vectors([query.strip()])
+        if all(row["embedding"] for row in rows)
+        else None
+    )
     if query_embeddings is not None:
         query_embedding = query_embeddings[0]
         semantic_results = []

@@ -1,0 +1,105 @@
+<div class="breadcrumb"><a routerLink="/">Home</a> / My account</div>
+<div class="section-head">
+  <h1>My account</h1>
+  <button class="btn" (click)="store.signOut()" [disabled]="store.busy()">
+    Sign out
+  </button>
+</div>
+<div class="account-layout">
+  <nav class="side-nav panel">
+    <a routerLink="/account">Profile</a
+    ><a routerLink="/addresses">Delivery addresses</a
+    ><a routerLink="/orders">My orders</a><a routerLink="/wishlist">Wishlist</a>
+  </nav>
+  <div class="account-main">
+    <section class="panel form-panel">
+      <h2>Profile details</h2>
+      @if (store.account(); as a) {
+        <form (ngSubmit)="save()">
+          <label>Email<input [value]="a.email" readonly /></label
+          ><label
+            >Full name<input
+              name="full_name"
+              required
+              maxlength="120"
+              [(ngModel)]="name" /></label
+          ><button class="btn primary" [disabled]="busy() || !name.trim()">
+            Save changes
+          </button>
+        </form>
+      }
+    </section>
+    <section class="panel form-panel">
+      <h2>Email verification</h2>
+      @if (verified() === null) {
+        <p class="muted">Checking email verification…</p>
+      } @else if (verified()) {
+        <span class="inline-success"
+          >Email verified. You can sign in using a one-time email code.</span
+        >
+      } @else {
+        <p class="muted">Verify your email to enable passwordless sign-in.</p>
+        <button class="btn" (click)="requestEmail()" [disabled]="verifyBusy()">
+          {{ codeSent() ? "Send another code" : "Send verification code" }}
+        </button>
+        @if (codeSent()) {
+          <form (ngSubmit)="confirmEmail()">
+            <label
+              >Six-digit email code<input
+                name="verification_code"
+                [(ngModel)]="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+                pattern="[0-9]{6}"
+                maxlength="6" /></label
+            ><button
+              class="btn primary"
+              [disabled]="verifyBusy() || code.length !== 6"
+            >
+              Verify email
+            </button>
+          </form>
+        }
+      }
+      @if (verifyError()) {
+        <p class="inline-error" role="alert">
+          {{ verifyError() }}
+          <button class="link-button" (click)="loadVerification()">
+            Refresh status
+          </button>
+        </p>
+      }
+      @if (verifyMessage()) {
+        <p class="inline-success" role="status">{{ verifyMessage() }}</p>
+      }
+    </section>
+    <section class="panel form-panel">
+      <h2>Change password</h2>
+      <p class="muted">Changing your password ends your current session.</p>
+      <form (ngSubmit)="changePassword()">
+        <label
+          >Current password<input
+            type="password"
+            name="current"
+            autocomplete="current-password"
+            required
+            [(ngModel)]="current" /></label
+        ><label
+          >New password<input
+            type="password"
+            name="next"
+            autocomplete="new-password"
+            required
+            [(ngModel)]="next" /></label
+        ><button
+          type="submit"
+          class="btn primary"
+          [disabled]="busy() || !current || !next"
+        >
+          Update password
+        </button>
+      </form>
+    </section>
+  </div>
+</div>

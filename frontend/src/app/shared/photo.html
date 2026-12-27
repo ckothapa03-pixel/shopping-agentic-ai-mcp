@@ -1,0 +1,13 @@
+@if (src() && !broken()) {
+  <img
+    [src]="src()"
+    [alt]="product().name"
+    loading="lazy"
+    (error)="broken.set(true)"
+  />
+} @else {
+  <div class="photo-empty">
+    <span>{{ product().brand || product().category }}</span
+    ><small>Photo unavailable</small>
+  </div>
+}

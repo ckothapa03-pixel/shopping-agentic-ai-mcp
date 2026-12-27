@@ -1,0 +1,125 @@
+<section>
+  <div class="breadcrumb"><a routerLink="/">Home</a> / Catalog</div>
+  <div class="section-head catalog-head">
+    <div>
+      <h1>{{ category || (q ? "Search results" : "All products") }}</h1>
+      <p class="muted">
+        {{ result()?.total ?? 0 }} products
+        @if (q) {
+          · “{{ q }}”
+        }
+      </p>
+    </div>
+    <div class="head-actions">
+      <label for="sort">Sort by</label
+      ><select
+        id="sort"
+        name="sort"
+        [(ngModel)]="sort"
+        (ngModelChange)="apply()"
+      >
+        <option value="relevance">Recommended</option>
+        <option value="highest_rated">Highest rated</option>
+        <option value="price_low_to_high">Price: low to high</option>
+        <option value="price_high_to_low">Price: high to low</option>
+        <option value="name_ascending">Name: A–Z</option>
+      </select>
+    </div>
+  </div>
+  <div class="catalog-layout">
+    <aside class="filter-panel panel">
+      <div class="section-head">
+        <h2>Filters</h2>
+        <button class="link-button" (click)="reset()">Reset</button>
+      </div>
+      <form (ngSubmit)="apply()">
+        <label
+          >Category<select name="category" [(ngModel)]="category">
+            <option value="">All categories</option>
+            @for (c of facets().categories; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Brand<select name="brand" [(ngModel)]="brand">
+            <option value="">All brands</option>
+            @for (b of facets().brands; track b) {
+              <option [value]="b">{{ b }}</option>
+            }
+          </select></label
+        >
+        <label>Price range (₹)</label>
+        <div class="filter-price">
+          <input
+            type="number"
+            name="min"
+            min="0"
+            placeholder="Min"
+            [(ngModel)]="minPrice"
+            aria-label="Minimum price"
+          /><input
+            type="number"
+            name="max"
+            min="0"
+            placeholder="Max"
+            [(ngModel)]="maxPrice"
+            aria-label="Maximum price"
+          />
+        </div>
+        <label
+          >Minimum rating<select name="rating" [(ngModel)]="rating">
+            <option [ngValue]="null">Any rating</option>
+            <option [ngValue]="4">4 stars and up</option>
+            <option [ngValue]="3">3 stars and up</option>
+          </select></label
+        >
+        <label class="check"
+          ><input type="checkbox" name="stock" [(ngModel)]="stock" /> In stock
+          only</label
+        ><button class="btn primary full" type="submit">Apply filters</button>
+      </form>
+    </aside>
+    <div class="catalog-results">
+      @if (error()) {
+        <div class="empty error-state">
+          <h2>Could not load products</h2>
+          <p>{{ error() }}</p>
+          <button class="btn primary" (click)="load()">Try again</button>
+        </div>
+      } @else if (loading()) {
+        <div class="product-grid">
+          @for (i of skeleton; track i) {
+            <div class="skeleton"></div>
+          }
+        </div>
+      } @else if (result()?.items?.length) {
+        <div class="product-grid">
+          @for (p of result()!.items; track p.id) {
+            <sw-product [product]="p" />
+          }
+        </div>
+      } @else {
+        <div class="empty">
+          <h2>No matching products</h2>
+          <p>Try another search or adjust your filters.</p>
+          <button class="btn primary" (click)="reset()">Clear filters</button>
+        </div>
+      }
+      @if (!loading() && !error() && result() && result()!.total > pageSize) {
+        <nav class="pagination" aria-label="Catalog pages">
+          <button class="btn" (click)="pageBy(-1)" [disabled]="offset === 0">
+            ← Previous</button
+          ><span>Page {{ offset / pageSize + 1 }} of {{ pages() }}</span
+          ><button
+            class="btn"
+            (click)="pageBy(1)"
+            [disabled]="offset + pageSize >= result()!.total"
+          >
+            Next →
+          </button>
+        </nav>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,101 @@
+<div class="breadcrumb">
+  <a routerLink="/orders">My orders</a> / Order details
+</div>
+@if (error()) {
+  <div class="empty error-state">
+    <h2>Could not load order</h2>
+    <p>{{ error() }}</p>
+    <a routerLink="/orders">Back to orders</a>
+  </div>
+} @else if (loading()) {
+  <p role="status">Loading order…</p>
+} @else if (detail(); as d) {
+  <div class="section-head">
+    <div>
+      <h1>Order #{{ d.order.id }}</h1>
+      <span class="muted"
+        >Placed {{ d.order.created_at | date: "medium" }}</span
+      >
+    </div>
+    <span class="status" [class.cancelled]="d.order.status === 'CANCELLED'">{{
+      d.order.status
+    }}</span>
+  </div>
+  <div class="two-column">
+    <div class="panel form-panel">
+      <h2>Order items</h2>
+      @for (i of d.items; track i.id) {
+        <div class="summary-row order-item">
+          <div>
+            <a [routerLink]="['/product', i.product_id]"
+              ><strong>{{ i.name || "Product #" + i.product_id }}</strong></a
+            >
+            <p>
+              Qty {{ i.quantity }} ×
+              {{ i.unit_price | currency: "INR" : "symbol" : "1.0-2" }}
+            </p>
+          </div>
+          <strong>{{
+            i.quantity * i.unit_price | currency: "INR" : "symbol" : "1.0-2"
+          }}</strong>
+        </div>
+      }
+      <h2>Delivery address</h2>
+      @if (d.address; as a) {
+        <p>
+          {{ a.label }} · {{ a.line1 }}, {{ a.city }}, {{ a.state }}
+          {{ a.pincode }}
+        </p>
+        <small class="muted">{{
+          d.historical_snapshot
+            ? "Address saved when this order was
+      placed."
+            : "Legacy order: current saved address, not a historical
+      snapshot."
+        }}</small>
+      } @else {
+        <p class="muted">Address unavailable.</p>
+      }
+      @if (d.order.status === "PLACED" || d.order.status === "CONFIRMED") {
+        <button
+          class="btn danger"
+          (click)="cancel(d.order.id)"
+          [disabled]="busy()"
+        >
+          {{ busy() ? "Cancelling…" : "Cancel order" }}
+        </button>
+      }
+    </div>
+    <aside class="panel summary">
+      <h2>Payment summary</h2>
+      <div class="summary-row">
+        <span>Payment method</span><strong>{{ d.order.payment_method }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Subtotal</span
+        ><span>{{
+          d.order.subtotal | currency: "INR" : "symbol" : "1.0-2"
+        }}</span>
+      </div>
+      <div class="summary-row">
+        <span>Discount</span
+        ><span
+          >−{{ d.order.discount | currency: "INR" : "symbol" : "1.0-2" }}</span
+        >
+      </div>
+      <div class="summary-row">
+        <span>Shipping</span
+        ><span>{{
+          d.order.shipping_fee | currency: "INR" : "symbol" : "1.0-2"
+        }}</span>
+      </div>
+      <div class="summary-total">
+        <span>Total</span
+        ><strong>{{
+          d.order.total | currency: "INR" : "symbol" : "1.0-2"
+        }}</strong>
+      </div>
+      <a class="btn full" routerLink="/orders">All orders</a>
+    </aside>
+  </div>
+}

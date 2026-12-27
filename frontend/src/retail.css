@@ -146,3 +146,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   .retail-hero-image img{position:absolute;inset:0;height:100%;width:100%}
 }
 .retail-category-visual{padding:8px}
+
+/* Review filters and coupon discovery share the established retail surfaces. */
+.review-filters, .review-pagination { display:flex; gap:1rem; flex-wrap:wrap; align-items:end; }
+.review-filters > label { flex:1; min-width:10rem; }
+.customer-review { padding:1rem 0; border-bottom:1px solid #e5e7eb; overflow-wrap:anywhere; }
+.review-pagination { margin-top:1rem; align-items:center; justify-content:space-between; }
+.coupon-offers { display:grid; gap:.5rem; margin:.75rem 0; }
+.coupon-offer { display:flex; gap:.75rem; align-items:center; justify-content:space-between; padding:.75rem; border:1px solid #e5e7eb; border-radius:.5rem; }
+.coupon-offer p { margin:.25rem 0; }
