@@ -9,21 +9,22 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Generator, TypedDict
 
-from app.repositories import database
-from app.repositories.identity import resolve_shopping_user
-from app.repositories.database import connect_writable
-from app.services.login_protection import (
+from app.core import database
+from app.domains.accounts.identity_repository import resolve_shopping_user
+from app.core.database import connect_writable
+from app.domains.accounts.login_protection import (
     clear_login_failures,
     login_allowed,
     record_login_failure,
 )
-from app.services.email_delivery import (
+from app.domains.accounts.email_delivery import (
     EmailDeliveryError,
     send_password_reset_otp,
     validate_smtp_configuration,
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.core.config import BACKEND_ROOT
+
 PASSWORD_ITERATIONS = 600_000
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 1024
@@ -52,7 +53,7 @@ def _database_path(db_path: Path | str | None) -> Path:
     return Path(
         db_path
         or os.environ.get("SHOPPING_AUTH_DB")
-        or PROJECT_ROOT / "accounts.sqlite3"
+        or BACKEND_ROOT / "accounts.sqlite3"
     )
 
 
@@ -127,7 +128,10 @@ def _validated_credentials(email: str, password: str) -> tuple[str, str]:
     normalized_email = normalize_email(email)
     if normalized_email is None:
         raise ValueError("Enter a valid email address.")
-    if not isinstance(password, str) or not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+    if (
+        not isinstance(password, str)
+        or not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH
+    ):
         raise ValueError(
             f"Password must be between {MIN_PASSWORD_LENGTH} and {MAX_PASSWORD_LENGTH} characters."
         )
@@ -239,9 +243,8 @@ def _hash_otp(otp: str) -> str:
 
 def _verify_otp(otp: object, encoded_hash: object) -> bool:
     normalized_otp = otp if isinstance(otp, str) else ""
-    is_well_formed = (
-        len(normalized_otp) == 6
-        and all(character in "0123456789" for character in normalized_otp)
+    is_well_formed = len(normalized_otp) == 6 and all(
+        character in "0123456789" for character in normalized_otp
     )
 
     salt = _DUMMY_OTP_SALT
@@ -322,9 +325,7 @@ def request_password_reset_otp(email: str, db_path: Path | str | None = None) ->
                 "event=password_reset_email_delivery_failed "
                 "exception_type=%s smtp_code=%s smtp_message=%s",
                 error.smtp_error_class or type(error).__name__,
-                error.smtp_error_code
-                if error.smtp_error_code is not None
-                else "none",
+                error.smtp_error_code if error.smtp_error_code is not None else "none",
                 error.smtp_error_message or "unavailable",
             )
 
@@ -457,7 +458,10 @@ def authenticate_account(
 
     if account is None:
         hashlib.pbkdf2_hmac(
-            "sha256", password.encode("utf-8"), _DUMMY_PASSWORD_SALT, PASSWORD_ITERATIONS
+            "sha256",
+            password.encode("utf-8"),
+            _DUMMY_PASSWORD_SALT,
+            PASSWORD_ITERATIONS,
         )
         record_login_failure(normalized_email)
         _AUTH_LOG.warning("event=login_failed reason=invalid_credentials")
@@ -582,7 +586,10 @@ def change_account_password(
     normalized_email = email.strip().lower()
     if normalize_email(normalized_email) is None:
         raise ValueError("Enter a valid email address.")
-    if not isinstance(new_password, str) or not MIN_PASSWORD_LENGTH <= len(new_password) <= MAX_PASSWORD_LENGTH:
+    if (
+        not isinstance(new_password, str)
+        or not MIN_PASSWORD_LENGTH <= len(new_password) <= MAX_PASSWORD_LENGTH
+    ):
         raise ValueError(
             f"New password must be between {MIN_PASSWORD_LENGTH} and {MAX_PASSWORD_LENGTH} characters."
         )
@@ -618,7 +625,9 @@ def change_account_password(
                     PASSWORD_ITERATIONS,
                 ),
             ):
-                raise ValueError("New password must be different from the current password.")
+                raise ValueError(
+                    "New password must be different from the current password."
+                )
 
         salt = secrets.token_bytes(16)
         password_hash = hashlib.pbkdf2_hmac(

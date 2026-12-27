@@ -2,7 +2,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import TypedDict
 
-from app.repositories.database import DB_PATH, connect_readonly, get_account_database_path
+from app.core.database import DB_PATH, connect_readonly, get_account_database_path
 
 
 def _account_database_path() -> Path:

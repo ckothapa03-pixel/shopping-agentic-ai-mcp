@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from app.migrations import schema
 from app.core import sessions
 from app.api.main import app
-from app.repositories import database
-from app.repositories import schema as legacy_schema
+from app.core import database
+from app.migrations import validation as legacy_schema
 from tests.database_fixture import create_shopwise_databases
 
 HEADER = {"X-Shopwise-Request":"1"}
@@ -113,7 +113,7 @@ class CommerceAPI(unittest.TestCase):
 
     def test_password_reset_and_session_revocation(self):
         self.sign_in(self.a,self.email)
-        with patch("app.services.authentication.validate_smtp_configuration"), patch("app.services.authentication.send_password_reset_otp") as send:
+        with patch("app.domains.accounts.authentication.validate_smtp_configuration"), patch("app.domains.accounts.authentication.send_password_reset_otp") as send:
             response=self.a.post("/api/v1/auth/password/reset/request",json={"email":self.email})
             self.assertEqual(response.status_code,200,response.text)
             otp=send.call_args.args[1]
@@ -154,6 +154,6 @@ class CommerceAPI(unittest.TestCase):
     def test_persistent_rate_limit(self):
         email=self.email
         for _ in range(3):
-            with patch("app.services.authentication.validate_smtp_configuration"):
+            with patch("app.domains.accounts.authentication.validate_smtp_configuration"):
                 self.assertEqual(self.a.post("/api/v1/auth/password/reset/request",json={"email":email}).status_code,200)
         self.assertEqual(self.b.post("/api/v1/auth/password/reset/request",json={"email":email}).status_code,429)

@@ -5,14 +5,9 @@ import os
 from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import formataddr, parseaddr
-from pathlib import Path
 import re
 import smtplib
 import ssl
-
-from dotenv import load_dotenv
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _clean_smtp_setting(value: str) -> str:
@@ -40,8 +35,6 @@ class EmailDeliveryError(RuntimeError):
 
 
 def _smtp_settings() -> tuple[str, int, str, str, str, bool]:
-    load_dotenv(PROJECT_ROOT / ".env", override=False)
-
     host = _clean_smtp_setting(os.getenv("SMTP_HOST", ""))
     username = _clean_smtp_setting(os.getenv("SMTP_USERNAME", ""))
     password = _clean_smtp_setting(os.getenv("SMTP_PASSWORD", ""))
@@ -59,9 +52,7 @@ def _smtp_settings() -> tuple[str, int, str, str, str, bool]:
     if not 1 <= port <= 65535:
         raise EmailDeliveryError("SMTP_PORT must be between 1 and 65535.")
 
-    use_tls_value = _clean_smtp_setting(
-        os.getenv("SMTP_USE_TLS", "true")
-    ).casefold()
+    use_tls_value = _clean_smtp_setting(os.getenv("SMTP_USE_TLS", "true")).casefold()
     if use_tls_value not in {"true", "false", "1", "0", "yes", "no", "on", "off"}:
         raise EmailDeliveryError("SMTP_USE_TLS must be true or false.")
     use_tls = use_tls_value in {"true", "1", "yes", "on"}
@@ -113,8 +104,11 @@ def send_password_reset_otp(email: str, otp: str) -> None:
 
 
 def send_account_otp(email: str, otp: str, purpose: str) -> None:
-    action = {"reset": "reset your Shopwise password", "verify": "verify your Shopwise email",
-              "login": "sign in to Shopwise"}[purpose]
+    action = {
+        "reset": "reset your Shopwise password",
+        "verify": "verify your Shopwise email",
+        "login": "sign in to Shopwise",
+    }[purpose]
     host, port, username, password, from_email, use_tls = _smtp_settings()
     display_name, sender_address = parseaddr(from_email)
     if not sender_address or sender_address.count("@") != 1:
@@ -127,13 +121,17 @@ def send_account_otp(email: str, otp: str, purpose: str) -> None:
         ) from error
 
     message = EmailMessage()
-    message["Subject"] = {"reset": "Your Shopwise password reset code", "verify": "Your Shopwise email verification code", "login": "Your Shopwise sign-in code"}[purpose]
+    message["Subject"] = {
+        "reset": "Your Shopwise password reset code",
+        "verify": "Your Shopwise email verification code",
+        "login": "Your Shopwise sign-in code",
+    }[purpose]
     message["From"] = formataddr((display_name, sender_address))
     message["To"] = email
     message.set_content(
         f"Use this 6-digit code to {action}:\n\n"
         f"{otp}\n\n"
-         "This code expires in 10 minutes. If you did not request this code, "
+        "This code expires in 10 minutes. If you did not request this code, "
         "you can ignore this email."
     )
 

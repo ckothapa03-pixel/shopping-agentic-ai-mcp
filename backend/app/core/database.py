@@ -3,12 +3,12 @@ import os
 import sqlite3
 import tempfile
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.core.config import BACKEND_ROOT
 
 
 def _default_data_directory() -> Path:
-    if os.access(PROJECT_ROOT, os.W_OK):
-        return PROJECT_ROOT
+    if os.access(BACKEND_ROOT, os.W_OK):
+        return BACKEND_ROOT
     return Path(tempfile.gettempdir()) / "shopwise"
 
 

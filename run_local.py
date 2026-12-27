@@ -13,13 +13,13 @@ for filename in ("shopping.db", "accounts.sqlite3"):
         sys.exit(f"Missing or invalid isolated data file: {filename}")
     if path.stat().st_nlink != 1:
         sys.exit(f"Refusing a hard-linked database: {filename}")
-from dotenv import load_dotenv
-load_dotenv(ROOT / "backend" / ".env", override=False)
+sys.path.insert(0, str(ROOT / "backend"))
+from app.core.config import load_local_environment
+load_local_environment(ROOT)
 os.environ["SHOPWISE_DB_PATH"] = str(data / "shopping.db")
 os.environ["SHOPPING_AUTH_DB"] = str(data / "accounts.sqlite3")
 os.environ["SHOPWISE_ENV"] = "development"
 os.environ["SHOPWISE_COOKIE_SECURE"] = "false"
 os.chdir(ROOT / "backend")
-sys.path.insert(0, str(ROOT / "backend"))
 import uvicorn
 uvicorn.run("app.api.main:app", host="127.0.0.1", port=8000, proxy_headers=False)

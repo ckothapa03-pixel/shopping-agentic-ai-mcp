@@ -24,7 +24,13 @@ credentials; configure your own optional Gemini and SMTP settings locally.
 Never run demo setup on an existing installation. It refuses to overwrite data.
 
 ## Development launch (Windows)
-After the initial setup or upgrade and dependency installation, use two PowerShell terminals. For an existing local V2 installation the path is shown below; fresh clones must substitute their own cloned folder:
+After initial setup, run both services in one PowerShell terminal:
+```powershell
+cd "$HOME\Downloads\Shopwise-V2"
+& ".\.venv\Scripts\python.exe" scripts\start_local.py
+```
+The launcher checks for occupied ports, waits for backend readiness before starting Angular,
+and stops both servers on Ctrl+C. Alternatively use two separate terminals. For an existing local V2 installation the path is shown below; fresh clones must substitute their own cloned folder:
 
 ```powershell
 cd "$HOME\Downloads\Shopwise-V2"
@@ -41,19 +47,27 @@ Do not rerun setup on an existing installation. New installations can use
 setup_local.py --source with an original Shopwise folder containing both databases.
 
 ## Architecture
-- backend/app/api: HTTP endpoints and dependencies, routes grouped by domain
-- backend/app/core: session and observability utilities
-- backend/app/services: authentication, guest merge, checkout and business logic
-- backend/app/repositories: SQLite access and storage operations
-- backend/app/schemas: validated API inputs
-- backend/app/migrations: explicit additive local database initialization
-- backend/app/ai: agent orchestration, Gemini adapter, recommendation selection,
-  read-only MCP tool policy, product tools, policy retrieval
-- frontend/src/app: core, shared UI and domain feature folders
-- scripts: local checks; root launchers retained for existing Windows workflow
-- docs: current architecture and operations, historical guides under archive
-- e2e: browser smoke verification
-- deploy: production release gates; no public deployment claim
+
+```text
+backend/app/
+  api/                  HTTP routes and request/response adapters
+  core/                 configuration, database, sessions, money, logging
+  domains/
+    accounts/           registration, login, OTP, email, identity
+    catalog/            product queries and reviews
+    commerce/           cart, coupons, addresses, checkout, orders
+  ai/                   assistant, MCP, RAG, conversation persistence
+  migrations/           schema initialization and validation
+  schemas/              validated HTTP data models
+frontend/src/app/       Angular core, feature pages and shared components
+scripts/                local operations and one-command launcher
+deploy/                 deployment requirements
+docs/                   maintained architecture and operations
+e2e/                    browser regression tests
+```
+
+Each domain owns its business logic and persistence. API endpoints remain stable.
+No new database or schema changes are required.
 
 ## Verification
 ```powershell
@@ -63,7 +77,7 @@ cd ..\frontend
 npm run build
 ```
 For development linting, install `backend/requirements-dev.txt` and run `ruff check app tests` from backend. Use backend/requirements-ai.txt for the optional Gemini/MCP SDK dependencies.
-Local configuration lives in backend/.env (never commit it). Live Gemini and SMTP
+Local configuration lives at the repository root in .env (never commit it). The first backend launch copies an existing backend/.env to root .env without overwriting or printing credentials. The old file remains an ignored backup; edit only the root file. For a fresh clone, copy .env.example to .env and set your own credentials. Live Gemini and SMTP
 delivery require a configured account, approved provider/model and local testing.
 No external calls are needed for regression tests.
 

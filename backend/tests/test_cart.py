@@ -1,6 +1,6 @@
 import unittest
 
-from app.services.cart import (
+from app.domains.commerce.cart import (
     add_to_cart,
     cart_total,
     remove_from_cart,

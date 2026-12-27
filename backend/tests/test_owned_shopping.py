@@ -5,25 +5,25 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from unittest.mock import patch
 
-from app.repositories.address_repository import (
+from app.domains.commerce.address_repository import (
     create_address,
     delete_address,
     get_address,
     list_addresses,
 )
-from app.repositories.checkout_repository import calculate_coupon_discount, create_order
-from app.repositories.order_repository import cancel_order, get_order, list_orders
-from app.repositories.user_data import (
+from app.domains.commerce.checkout_repository import calculate_coupon_discount, create_order
+from app.domains.commerce.order_repository import cancel_order, get_order, list_orders
+from app.domains.commerce.user_data import (
     clear_cart,
     get_cart,
     remove_cart_item,
     set_cart_quantity,
 )
-import app.repositories.database as database
-import app.repositories.address_repository as address_repository
-import app.repositories.checkout_repository as checkout_repository
-import app.repositories.order_repository as order_repository
-import app.repositories.user_data as user_data
+import app.core.database as database
+import app.domains.commerce.address_repository as address_repository
+import app.domains.commerce.checkout_repository as checkout_repository
+import app.domains.commerce.order_repository as order_repository
+import app.domains.commerce.user_data as user_data
 from tests.database_fixture import isolated_database_path
 
 

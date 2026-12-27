@@ -2,8 +2,8 @@ from contextlib import closing
 import json
 from typing import Any
 
-from app.repositories.database import get_connection, get_writable_connection
-from app.repositories.user_data import ensure_active_user
+from app.core.database import get_connection, get_writable_connection
+from app.domains.commerce.user_data import ensure_active_user
 
 
 def list_orders(user_id: str, status: str | None = None, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:

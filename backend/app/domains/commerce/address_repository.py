@@ -1,8 +1,8 @@
 from contextlib import closing
 from typing import Any
 
-from app.repositories.database import get_connection, get_writable_connection
-from app.repositories.user_data import ensure_active_user
+from app.core.database import get_connection, get_writable_connection
+from app.domains.commerce.user_data import ensure_active_user
 
 
 def list_addresses(user_id: str) -> list[dict[str, Any]]:

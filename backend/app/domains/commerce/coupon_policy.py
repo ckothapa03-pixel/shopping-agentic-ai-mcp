@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.services.money import money
+from app.core.money import money
 
 _SQLITE_TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 

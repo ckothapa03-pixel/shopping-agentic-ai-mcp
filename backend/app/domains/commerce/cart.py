@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
-from app.services.money import money
+from app.core.money import money
 
 
 def _product_id_and_stock(product: Mapping[str, Any]) -> tuple[int, int]:

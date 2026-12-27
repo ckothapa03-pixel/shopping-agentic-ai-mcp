@@ -1,7 +1,8 @@
 """Atomically merge public guest product selections, once per merge ID."""
 from contextlib import closing
 from fastapi import HTTPException
-from app.repositories import database, user_data
+from app.core import database
+from app.domains.commerce import user_data
 
 
 def merge(user_id, data):

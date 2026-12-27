@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
-import app.repositories.database as database
-from app.repositories.schema import _validate_database, validate_account_schema, validate_shopping_schema
+import app.core.database as database
+from app.migrations.validation import _validate_database, validate_account_schema, validate_shopping_schema
 from tests.database_fixture import create_shopwise_databases, isolated_database_path
 
 
@@ -78,8 +78,8 @@ class DatabaseConnectionTests(unittest.TestCase):
         shopping_hash = hashlib.sha256(self.shopping_db.read_bytes()).hexdigest()
         account_hash = hashlib.sha256(self.account_db.read_bytes()).hexdigest()
         with (
-            patch("app.repositories.schema.DB_PATH", self.shopping_db),
-            patch("app.repositories.schema._account_database_path", return_value=self.account_db),
+            patch("app.migrations.validation.DB_PATH", self.shopping_db),
+            patch("app.migrations.validation._account_database_path", return_value=self.account_db),
         ):
             validate_shopping_schema()
             validate_account_schema()
@@ -109,7 +109,7 @@ class DatabaseConnectionTests(unittest.TestCase):
             )
             connection.commit()
 
-        with patch("app.repositories.schema._account_database_path", return_value=path):
+        with patch("app.migrations.validation._account_database_path", return_value=path):
             validate_account_schema()
             validate_account_schema()
 

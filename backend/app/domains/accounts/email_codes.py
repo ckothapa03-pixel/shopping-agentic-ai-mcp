@@ -4,8 +4,9 @@ import time
 from contextlib import closing
 from fastapi import HTTPException
 from app.core import sessions
-from app.repositories import database
-from app.services import authentication as auth, email_delivery as delivery
+from app.core import database
+from app.domains.accounts import authentication as auth
+from app.domains.accounts import email_delivery as delivery
 
 
 def verified(email):

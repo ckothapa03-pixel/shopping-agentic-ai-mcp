@@ -1,6 +1,7 @@
 """Explicit additive migrations for V2 development copies only."""
 from contextlib import closing
-from app.repositories import database, schema
+from app.core import database
+from app.migrations import validation as schema
 
 def initialize() -> None:
     # Legacy account migration is performed only during explicit setup.

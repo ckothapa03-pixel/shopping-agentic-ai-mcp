@@ -10,7 +10,7 @@ database writes or migration are required for 0.4.0. Do not delete backups to
 make Explorer look clean; .vscode/settings.json hides generated files and old
 backup folders. Use scripts/check_local.py for read-only schema validation.
 
-Configuration: backend/.env remains local. Set Gemini key/model and the TLS SMTP
+Configuration: root .env remains local. The launcher copies the legacy backend/.env once when needed. Set Gemini key/model and the TLS SMTP
 settings if necessary; approved quotas and costs are controlled by the user.
 No keys are included in the upgrade. The live service availability and actual
 mailbox receipt must be checked locally.

@@ -3,7 +3,7 @@
 from contextlib import closing
 from typing import Literal
 
-from app.repositories.database import get_connection
+from app.core.database import get_connection
 
 ReviewSort = Literal["newest", "highest", "lowest"]
 

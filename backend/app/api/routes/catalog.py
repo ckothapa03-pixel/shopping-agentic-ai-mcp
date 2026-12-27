@@ -3,7 +3,8 @@
 from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query
 from app.schemas import models
-from app.repositories import products, reviews
+from app.domains.catalog import products
+from app.domains.catalog import reviews
 
 
 router = APIRouter()

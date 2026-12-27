@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Response
 from app.api.dependencies import User
-from app.repositories import address_repository as addresses
+from app.domains.commerce import address_repository as addresses
 from app.schemas import models
 
 router = APIRouter()
