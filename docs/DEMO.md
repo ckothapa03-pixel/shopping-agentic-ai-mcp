@@ -15,7 +15,7 @@ Do not use real customer credentials or place real purchases during demonstratio
 4. **AI assistant:** configure Gemini in deploy/.env and try “Gaming mouse under
    ₹2,000” and “Kitchen products under ₹2,000”. The former should only show
    relevant existing products within budget. The latter should not show unrelated
-   cards when there is no matching category. Open a result and add it to cart.
+   cards when there is no matching category. A combined request for gaming mice and kitchen products must report the two constraints independently, displaying only valid available products. Open a result and add it to cart.
    These checks call the configured provider; the user controls provider usage.
 5. **Mobile:** use the browser responsive inspector at 375px and 320px. Check
    header navigation, catalog cards, checkout and assistant controls.

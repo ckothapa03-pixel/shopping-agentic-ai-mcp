@@ -36,7 +36,7 @@ SYSTEM_PROMPT += (
     "Do not print the raw tool results, database names, product lists or extra text in message. "
     "Choose at most five verified, in-stock, relevant products, using actual product IDs from tools in preferred display order. "
     "Do not silently substitute another category, relax the shopper's budget or broaden an unsuccessful specific search. "
-    "Use separate tool searches for explicitly requested alternatives. "
+    "Use separate tool searches for independently requested product types. If one group has no matches, explain that group separately; keep verified matches for other groups. "
     "The frontend renders price, rating, stock and name from the live catalog; do not duplicate those fields in the message. "
     "Each reason must be specific to that product and based only on verified catalog attributes. "
     "Preserve requested filters from the latest conversation."

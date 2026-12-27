@@ -20,6 +20,7 @@ from app.ai.agents.recommendations import (
     needs_budget_clarification,
 )
 from app.ai.agents.selection import budget_of, focus_of, catalog_rows, relevant, select
+from app.ai.agents.compound_search import split_intents, search_independent
 from app.ai.agents.tool_permissions import (
     ToolPermissionDenied,
     require_autonomous_permission,
@@ -37,8 +38,10 @@ __all__ = [
     "respond",
 ]
 
+
 def _needs_budget_clarification(message: str) -> bool:
     return needs_budget_clarification(message)
+
 
 async def respond(
     session: Any,
@@ -67,13 +70,35 @@ async def respond(
                     },
                     {
                         "type": "model_output",
-                        "content": [
-                            {"type": "text", "text": BUDGET_CLARIFICATION}
-                        ],
+                        "content": [{"type": "text", "text": BUDGET_CLARIFICATION}],
                     },
                 ]
             )
         return BUDGET_CLARIFICATION
+
+    independent = split_intents(user_message, conversation_history)
+    if independent:
+        # Independent explicit requests are handled via the same public MCP
+        # catalog tool, with independent constraints and deterministic summaries.
+        answer, selected = await search_independent(
+            session, independent, product_search_performed
+        )
+        if product_results is not None:
+            product_results.extend(selected)
+        if conversation_history is not None:
+            conversation_history.extend(
+                [
+                    {
+                        "type": "user_input",
+                        "content": [{"type": "text", "text": user_message}],
+                    },
+                    {
+                        "type": "model_output",
+                        "content": [{"type": "text", "text": answer}],
+                    },
+                ]
+            )
+        return answer
 
     if on_stage is not None:
         on_stage("mcp_tool_discovery_started")
@@ -109,7 +134,13 @@ async def respond(
         )
         function_calls = _function_calls(interaction)
         if not function_calls:
-            answer, selected = select(getattr(interaction, "output_text", None),candidates,focus,budget,searched)
+            answer, selected = select(
+                getattr(interaction, "output_text", None),
+                candidates,
+                focus,
+                budget,
+                searched,
+            )
             if product_results is not None:
                 product_results.extend(selected)
             if conversation_history is not None:
@@ -152,9 +183,13 @@ async def respond(
                 searched = True
                 arguments = dict(arguments)
                 if budget is not None:
-                    arguments["max_price"] = min(arguments.get("max_price",budget),budget)
+                    arguments["max_price"] = (
+                        min(arguments["max_price"], budget)
+                        if arguments.get("max_price") is not None
+                        else budget
+                    )
                 arguments["in_stock"] = True
-                arguments["limit"] = min(int(arguments.get("limit",20)),20)
+                arguments["limit"] = min(int(arguments.get("limit", 20)), 20)
             search_context = (
                 product_search_loader()
                 if function_call.name == "search_products"
@@ -179,12 +214,25 @@ async def respond(
                 guarded_text,
                 function_call.name,
             )
-            if function_call.name in {"search_products","get_product_details","compare_products","get_similar_products"} and result is not None:
+            if (
+                function_call.name
+                in {
+                    "search_products",
+                    "get_product_details",
+                    "compare_products",
+                    "get_similar_products",
+                }
+                and result is not None
+            ):
                 searched = True
                 if product_search_performed is not None:
                     product_search_performed.append(True)
                 for row in catalog_rows(result):
-                    if relevant(row,focus) and (budget is None or row["price"]<=budget) and row.get("stock",0)>0:
+                    if (
+                        relevant(row, focus)
+                        and (budget is None or row["price"] <= budget)
+                        and row.get("stock", 0) > 0
+                    ):
                         candidates[row["id"]] = row
             function_response = {
                 "type": "function_result",
@@ -197,4 +245,3 @@ async def respond(
         history.extend(function_responses)
 
     raise RuntimeError("Assistant stopped without producing a response")
-

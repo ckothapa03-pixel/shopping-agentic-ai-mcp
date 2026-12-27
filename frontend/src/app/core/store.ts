@@ -208,10 +208,12 @@ export class Store {
       : null;
   }
   imageFor(p: Product): string | null {
-    return this.mediaFor(String(p.id));
+    const source = this.mediaFor(String(p.id));
+    return source?.startsWith("/media/matched-product-" + p.id + ".") ? source : null;
   }
   illustrationFor(p: Product): string | null {
-    return this.mediaFor("illustration:" + String(p.id));
+    const source = this.mediaFor("illustration:" + String(p.id));
+    return source === "/media/type-" + p.id + ".svg" ? source : null;
   }
   toast(text: string, error = false) {
     this.notice.set({ text, error });

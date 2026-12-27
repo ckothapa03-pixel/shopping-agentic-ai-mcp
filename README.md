@@ -79,4 +79,4 @@ This is a locally runnable portfolio project, not a hosted commerce service.
 See [architecture](docs/ARCHITECTURE.md), [operations](docs/OPERATIONS.md) and [local configuration](deploy/README.md).
 
 ### Restore product pictures from your original project
-Use `python tools/import_media.py --source "<original project folder>"` to restore existing user-owned images. Exact photos and labeled illustrations are distinct; unavailable images remain labeled.
+Use `python tools/import_media.py --source "<original project folder>"` to restore existing user-owned images. Only original product-name associations and exact-name image filenames are accepted; numeric filenames alone are not trusted. Labeled illustrations are distinct from actual photos. Unavailable images remain labeled.
