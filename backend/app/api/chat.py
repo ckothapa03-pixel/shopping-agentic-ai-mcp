@@ -24,7 +24,7 @@ def chat_status():
     if not gemini_api_key():
         return {
             "available": False,
-            "message": "Configure GEMINI_API_KEY in root .env and restart the backend.",
+            "message": "Configure GEMINI_API_KEY in deploy/.env and restart the backend.",
         }
     try:
         from app.ai.agents import chat_runtime

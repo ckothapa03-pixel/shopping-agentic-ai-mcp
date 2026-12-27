@@ -11,13 +11,14 @@ PROJECT_ROOT = BACKEND_ROOT.parent
 
 def migrate_local_environment(root: Path = PROJECT_ROOT) -> Path:
     """Copy the old config once; never overwrite or print private settings."""
-    target = root / ".env"
+    target = root / "deploy" / ".env"
+    target.parent.mkdir(exist_ok=True)
     old = root / "backend" / ".env"
     if target.exists() or target.is_symlink():
         if not target.is_file() or target.is_symlink():
             raise RuntimeError("Root .env must be a regular file.")
         return target
-    source = old if old.is_file() else root / ".env.example"
+    source = old if old.is_file() else root / ".env"
     if not source.is_file():
         return target
     contents = source.read_bytes()

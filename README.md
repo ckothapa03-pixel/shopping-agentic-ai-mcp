@@ -12,7 +12,7 @@ demo are illustrative; it also includes two synthetic reviews and one synthetic 
 ```powershell
 python -m venv .venv
 & ".\.venv\Scripts\python.exe" -m pip install -r backend\requirements-ai.txt
-& ".\.venv\Scripts\python.exe" scripts\setup_demo.py
+& ".\.venv\Scripts\python.exe" tools\setup_demo.py
 cd frontend
 npm ci
 cd ..
@@ -27,7 +27,7 @@ Never run demo setup on an existing installation. It refuses to overwrite data.
 After initial setup, run both services in one PowerShell terminal:
 ```powershell
 cd "$HOME\Downloads\Shopwise-V2"
-& ".\.venv\Scripts\python.exe" scripts\start_local.py
+& ".\.venv\Scripts\python.exe" tools\start_local.py
 ```
 The launcher checks for occupied ports, waits for backend readiness before starting Angular,
 and stops both servers on Ctrl+C. Alternatively use two separate terminals. For an existing local V2 installation the path is shown below; fresh clones must substitute their own cloned folder:
@@ -60,7 +60,7 @@ backend/app/
   migrations/           schema initialization and validation
   schemas/              validated HTTP data models
 frontend/src/app/       Angular core, feature pages and shared components
-scripts/                local operations and one-command launcher
+tools/                local operations and one-command launcher
 deploy/                 deployment requirements
 docs/                   maintained architecture and operations
 e2e/                    browser regression tests
@@ -77,7 +77,7 @@ cd ..\frontend
 npm run build
 ```
 For development linting, install `backend/requirements-dev.txt` and run `ruff check app tests` from backend. Use backend/requirements-ai.txt for the optional Gemini/MCP SDK dependencies.
-Local configuration lives at the repository root in .env (never commit it). The first backend launch copies an existing backend/.env to root .env without overwriting or printing credentials. The old file remains an ignored backup; edit only the root file. For a fresh clone, copy .env.example to .env and set your own credentials. Live Gemini and SMTP
+Local configuration lives at the repository root in .env (never commit it). The first backend launch copies an existing backend/.env to deploy/.env without overwriting or printing credentials. The old file remains an ignored backup; edit only the root file. For a fresh clone, copy .env.example to .env and set your own credentials. Live Gemini and SMTP
 delivery require a configured account, approved provider/model and local testing.
 No external calls are needed for regression tests.
 

@@ -53,7 +53,7 @@ async def _respond_with_agent(
     if not api_key:
         raise RuntimeError(
             "The AI assistant is not configured. Add GEMINI_API_KEY to "
-            "your root .env file."
+            "your deploy/.env file."
         )
 
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")

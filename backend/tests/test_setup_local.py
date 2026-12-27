@@ -8,7 +8,7 @@ import sys
 from tests.database_fixture import create_shopwise_databases
 
 ROOT=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(ROOT))
+sys.path.insert(0,str(ROOT / "tools"))
 from setup_local import setup
 
 def digest(path):

@@ -22,14 +22,14 @@ class LocalConfigTests(unittest.TestCase):
             )
             legacy.write_bytes(contents)
             self.assertIsNone(gemini_api_key())
-            self.assertEqual(load_local_environment(root), root / ".env")
-            self.assertEqual((root / ".env").read_bytes(), contents)
+            self.assertEqual(load_local_environment(root), root / "deploy" / ".env")
+            self.assertEqual((root / "deploy" / ".env").read_bytes(), contents)
             self.assertEqual(legacy.read_bytes(), contents)
             self.assertEqual(gemini_api_key(), "fake-demo-key")
-            (root / ".env").write_text("GEMINI_API_KEY=new-fake-key\n")
+            (root / "deploy" / ".env").write_text("GEMINI_API_KEY=new-fake-key\n")
             os.environ["GEMINI_API_KEY"] = "explicit-process-value"
             load_local_environment(root)
             self.assertEqual(gemini_api_key(), "explicit-process-value")
             self.assertEqual(
-                (root / ".env").read_text(), "GEMINI_API_KEY=new-fake-key\n"
+                (root / "deploy" / ".env").read_text(), "GEMINI_API_KEY=new-fake-key\n"
             )
